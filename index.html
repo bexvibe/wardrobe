@@ -991,8 +991,13 @@
   }
   /* Bigger than a card, so the cut-outs' own margins are bigger too: the
      rows tuck together by a share of the width rather than a fixed 10px. */
-  .outfit-page-flat .outfit-lower{margin-top:-9%;min-height:0;}
-  .outfit-page-flat .outfit-extras{margin-top:-3%;}
+  /* Room to breathe, though: on the page the pieces are shown big enough to
+     look at, so they are kept apart rather than tucked into one another. */
+  .outfit-page-flat{padding:6px 6px 0;}
+  .outfit-page-flat .outfit-upper{gap:16px;}
+  .outfit-page-flat .outfit-lower{margin-top:14px;min-height:0;}
+  .outfit-page-flat .outfit-extras{margin-top:14px;gap:14px;}
+  .outfit-page-flat .outfit-extras.outfit-hats{margin:0 0 14px;}
   /* White cards, the same pattern as the outfit cards on the Outfits page:
      one for the outfit, one for the whole item list, both full width. */
   .outfit-page-flat,

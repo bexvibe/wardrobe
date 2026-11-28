@@ -209,16 +209,14 @@ async function assertPattern(p, scope, label, name, outWord, inset = 0){
       await p.evaluate(()=>!document.querySelector('#modal .sheet-footer .btn.secondary').disabled));
     await p.evaluate(()=>discardOutfitBuilder()); await p.waitForTimeout(500);
 
-    await p.evaluate(()=>openTagEditor('winter')); await p.waitForTimeout(600);
-    await assertPattern(p, '#modal', 'Save', 'tag editor');
-    // Throwing the tag away is not the same act as leaving without
-    // renaming it, so it keeps its own place in the body.
-    check('and Delete tag stays in the body, away from the pair',
-      await p.evaluate(()=>Array.from(document.querySelectorAll('#modal .modal-body button'))
-        .some(b=>b.textContent.trim()==='Delete tag')));
-    check('not on the bar with them',
-      await p.evaluate(()=>!Array.from(document.querySelectorAll('#modal .sheet-footer .btn'))
-        .some(b=>/delete/i.test(b.textContent))));
+    // The tag editor is a small popup now, not a sheet with a bar: Save and
+    // Cancel stack in the card, and the bin sits top right of it.
+    await p.evaluate(()=>openTagEditor('winter')); await p.waitForTimeout(400);
+    check('the tag editor is a popup with Save and Cancel',
+      await p.evaluate(()=>Array.from(document.querySelectorAll('#name-edit-backdrop.open .confirm-actions .btn'))
+        .map(b=>b.textContent.trim()).join(' / ')) === 'Save / Cancel');
+    check('and Delete is the bin in its title row, away from them',
+      await p.evaluate(()=>!!document.querySelector('#name-edit-backdrop .sheet-title-row #name-edit-delete')));
     await p.close();
   }
 
