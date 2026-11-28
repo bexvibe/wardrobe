@@ -222,14 +222,14 @@ const db = p => p.evaluate(()=>({
       await p.evaluate(()=>Array.from(document.querySelectorAll('#outfit-page .outfit-piece-row'))
         .every(r=>r.classList.contains('tappable'))));
 
-    check('Edit capsule is a tonal icon-and-text button on the bar, with Back beside it',
+    check('Edit capsule is the pencil of a piece: round, top right of the card, with Back alone on the bar',
       await p.evaluate(()=>{
         const e = document.querySelector('#capsule-page-edit');
-        const back = document.getElementById('outfit-page-back');
-        const bar = document.querySelector('#outfit-page .sheet-footer').getBoundingClientRect();
-        return e.classList.contains('tonal') &&
-          e.textContent.trim() === 'Edit capsule' && Boolean(e.querySelector('svg')) &&
-          Boolean(back) && Math.round(bar.bottom) === window.innerHeight;
+        const card = document.querySelector('#outfit-page .capsule-page-flat').getBoundingClientRect();
+        const r = e.getBoundingClientRect();
+        return e.classList.contains('photo-edit') && Boolean(e.querySelector('svg')) && e.textContent.trim() === '' &&
+          r.right <= card.right && card.right - r.right < 24 && r.top - card.top < 24 &&
+          document.querySelectorAll('#outfit-page .sheet-footer .btn').length === 1;
       }));
 
     await p.click('#capsule-page-edit'); await p.waitForTimeout(400);

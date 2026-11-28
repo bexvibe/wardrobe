@@ -221,9 +221,8 @@ async function addLink(p, text){
     check('with the outfit it is kept against as a card, and the bar fixed at the foot',
       await p.evaluate(()=>document.querySelectorAll('#outfit-page .inspo-outfits .outfit-card').length)===1 &&
       await p.evaluate(()=>{ const r=document.querySelector('#outfit-page .sheet-footer').getBoundingClientRect(); return Math.abs(r.bottom-innerHeight)<30; }));
-    check('with a way to the original, in a new tab',
-      (await p.getAttribute('#inspo-open', 'href')) === 'https://www.pinterest.com/pin/111/' &&
-      (await p.getAttribute('#inspo-open', 'target')) === '_blank');
+    check('with no Open original button',
+      !(await p.$('#inspo-open')));
     await p.click('#inspo-remove'); await p.waitForTimeout(300);
     check('the bin top right asks first, and keeping it changes nothing',
       await p.evaluate(()=>document.getElementById('confirm-backdrop').classList.contains('open')));

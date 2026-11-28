@@ -1027,7 +1027,9 @@
   .outfit-page-list{margin-bottom:12px;}
   /* The capsule's name and line are the first thing in its card, above the
      pieces, with a little more room than a row has. */
-  .capsule-page-head{padding:18px 8px 12px;}
+  .capsule-page-flat{position:relative;}
+  /* Clear of the pencil in the corner. */
+  .capsule-page-head{padding:18px 56px 12px 8px;}
   .capsule-page-head .modal-name{margin:0;}
 
   /* Inspo on an outfit's page: a title, the way to find some and the way to
@@ -5264,7 +5266,7 @@ function drawOutfitPage(key){
             <svg class="back-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
           <div class="sheet-footer-actions">
-            ${extrasAvailable ? `<button class="btn tonal" type="button" id="outfit-page-extras" onclick='openOutfitExtrasPicker(${JSON.stringify(key)})'>${worn ? 'Edit accessories' : '+ Add accessories'}</button>` : ''}
+            ${extrasAvailable ? `<button class="btn" type="button" id="outfit-page-extras" onclick='openOutfitExtrasPicker(${JSON.stringify(key)})'>${worn ? 'Edit accessories' : '+ Add accessories'}</button>` : ''}
           </div>
         </div>
       </div>
@@ -5285,6 +5287,7 @@ function drawCapsulePage(id){
     <div class="outfit-page-inner">
       <div class="modal-body has-footer outfit-page-body">
         <div class="outfit-page-card capsule-page-flat">
+        <button type="button" class="photo-edit" id="capsule-page-edit" aria-label="Edit capsule" onclick='openCapsuleEditor(${JSON.stringify(id)})'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
         <div class="capsule-page-head">
           <h2 class="modal-name">${esc(capsule.name)}</h2>
           ${capsule.description ? `<p class="detail-sub">${esc(capsule.description)}</p>` : ''}
@@ -5313,8 +5316,6 @@ function drawCapsulePage(id){
           <button class="btn secondary" type="button" id="outfit-page-back" onclick="goBackFromSheet()">
             <svg class="back-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
-          <div class="sheet-footer-actions"><button class="btn tonal btn-icon" type="button" id="capsule-page-edit" aria-label="Edit capsule"
-                  onclick='openCapsuleEditor(${JSON.stringify(id)})'><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Edit capsule</button></div>
         </div>
       </div>
     </div>`;
@@ -6471,9 +6472,6 @@ function drawInspoPage(id){
       <div class="sheet-footer split pagebar outfit-page-bar">
         <div class="sheet-footer-inner">
           <button class="btn secondary" type="button" id="outfit-page-back" onclick="goBackFromSheet()">${BACK_GLYPH}Back</button>
-          <div class="sheet-footer-actions">
-            ${g.url ? `<a class="btn tonal" id="inspo-open" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>` : ''}
-          </div>
         </div>
       </div>
     </div>`;
