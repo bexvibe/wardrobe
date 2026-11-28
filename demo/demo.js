@@ -11,6 +11,21 @@
   window.__FAKE_PASSWORD = 'demo';
   window.__SESSION_SEED_FREE = true;
   window.__WITH_TAGS = true;
+  // Pieces can be starred, so the star and the Starred filter show.
+  window.__WITH_STARS = true;
+  // A handful of starred pieces to show it with: the first of each category.
+  var starSample = function (items) {
+    var seen = {};
+    return items.map(function (it) {
+      var row = Object.assign({}, it);
+      if (typeof row.starred !== 'boolean') {
+        var c = row.category || '';
+        row.starred = !seen[c] && Object.keys(seen).length < 10;
+        if (row.starred) seen[c] = true;
+      }
+      return row;
+    });
+  };
   // Skip the password screen: the fake restores this as a signed-in session.
   try { localStorage.setItem(window.__FAKE_SESSION_KEY, JSON.stringify({ user: { email: 'demo' } })); } catch (e) {}
 
@@ -19,10 +34,17 @@
   try {
     if (!localStorage.getItem(window.__FAKE_DB_KEY)) {
       localStorage.setItem(window.__FAKE_DB_KEY, JSON.stringify({
-        items: t('items'), saved_outfits: t('saved_outfits'), hidden_combos: [],
+        items: starSample(t('items')), saved_outfits: t('saved_outfits'), hidden_combos: [],
         outfit_extras: t('outfit_extras'), capsules: t('capsules'),
         capsule_items: t('capsule_items'), storage: {}
       }));
+    }
+    // A demo kept in this browser before stars existed gets them too, rather
+    // than staying without until its storage is cleared.
+    var kept = JSON.parse(localStorage.getItem(window.__FAKE_DB_KEY) || 'null');
+    if (kept && kept.items && kept.items.length && !('starred' in kept.items[0])) {
+      kept.items = starSample(kept.items);
+      localStorage.setItem(window.__FAKE_DB_KEY, JSON.stringify(kept));
     }
   } catch (e) {}
 

@@ -125,6 +125,7 @@ if(window.__FILTERS_OPEN_BY_DEFAULT === undefined) window.__FILTERS_OPEN_BY_DEFA
             const created = payload.map((p) => {
               const row = Object.assign(
                 { archived_at: null, photo: null, photo_path: null,
+                  ...(window.__WITH_STARS && tableName === 'items' ? { starred: false } : {}),
                   created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
                 p
               );
