@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inspo buttons</title>
+<style>
+body{margin:0;padding:16px;background:#CFCBC4;font-family:Figtree,system-ui,sans-serif;color:#121212}
+h1{font-size:18px;margin:0 0 14px}.grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.opt h2{font-size:14px;margin:0 0 2px}.note{font-size:12px;color:#4d4d4d;margin:0 0 8px;min-height:48px}
+.screen{background:#E3E0DB;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.card{background:#F7F5F1;border:1px solid #D2CFC9;border-radius:10px;padding:10px}
+.pin{background:#EEE6D9}
+.row{display:flex;align-items:center;justify-content:space-between;min-height:44px}.ct{font-size:16px}
+.empty{text-align:center;padding:8px 0 10px}.em{font-size:26px}.h{font-size:19px;margin:6px 0 2px}.s{font-size:13px;color:#6E6E6E;margin-bottom:12px}
+.pt{font-size:16px}.ps{font-size:12px;color:#6E6E6E;margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips span{background:#F7F5F1;border-radius:999px;padding:7px 12px;font-size:12px}
+.b{font:600 13px Figtree,system-ui,sans-serif;border:0;border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;box-shadow:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.07)}
+.full{width:100%;border-radius:8px}.grow{flex:1}
+.dark{background:#121212;color:#E3E0DB}.white{background:#fff;color:#121212}.back{background:#F7F5F1;color:#121212}
+.outline{background:transparent;color:#121212;box-shadow:none;border:1px solid #121212}
+.grey{background:#D2D5D8;color:#1F262B}
+.link{text-align:center;font-size:13px;font-weight:600;text-decoration:underline;padding:8px 0;cursor:pointer}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#121212;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.07)}
+.bar{display:flex;gap:8px}
+</style></head><body><h1>Inspo card: button options</h1><div class="grid"><section class="opt"><h2>1 · Now</h2><p class="note">Three black buttons: New inspo, Search Pinterest and Add accessories all compete.</p>
+<div class="screen">
+ <div class="card inspo"><div class="row"><div class="ct">Inspo</div></div>
+  <div class="empty"><div class="em">✨</div><div class="h">Save inspo</div><div class="s">Links or pictures of outfits you love</div><button class="b dark"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New inspo</button></div></div>
+ <div class="card pin"><div class="pt">Find inspo on Pinterest</div><div class="ps">Quick search with piece names</div>
+  <div class="chips"><span>Cotton Oversized White Shirt</span><span>Cargo Pant</span><span>outfit</span></div><button class="b dark full">Search Pinterest ↗</button></div>
+ <div class="bar"><button class="b back">‹ Back</button><button class="b dark grow">+ Add accessories</button></div>
+</div></section><section class="opt"><h2>2 · Quiet buttons (white)</h2><p class="note">Only the footer is black. New inspo and Search Pinterest use the white secondary style with the app's soft shadow.</p>
+<div class="screen">
+ <div class="card inspo"><div class="row"><div class="ct">Inspo</div></div>
+  <div class="empty"><div class="em">✨</div><div class="h">Save inspo</div><div class="s">Links or pictures of outfits you love</div><button class="b white"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New inspo</button></div></div>
+ <div class="card pin"><div class="pt">Find inspo on Pinterest</div><div class="ps">Quick search with piece names</div>
+  <div class="chips"><span>Cotton Oversized White Shirt</span><span>Cargo Pant</span><span>outfit</span></div><button class="b white full">Search Pinterest ↗</button></div>
+ <div class="bar"><button class="b back">‹ Back</button><button class="b dark grow">+ Add accessories</button></div>
+</div></section><section class="opt"><h2>3 · Round + in the corner (recommended)</h2><p class="note">Same round corner button as the pencil, bin and star. The empty state is just a message, and Pinterest is white. One black button on the screen.</p>
+<div class="screen">
+ <div class="card inspo"><div class="row"><div class="ct">Inspo</div><button class="round" aria-label="New inspo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="empty"><div class="em">✨</div><div class="h">Save inspo</div><div class="s">Links or pictures of outfits you love</div></div></div>
+ <div class="card pin"><div class="pt">Find inspo on Pinterest</div><div class="ps">Quick search with piece names</div>
+  <div class="chips"><span>Cotton Oversized White Shirt</span><span>Cargo Pant</span><span>outfit</span></div><button class="b white full">Search Pinterest ↗</button></div>
+ <div class="bar"><button class="b back">‹ Back</button><button class="b dark grow">+ Add accessories</button></div>
+</div></section><section class="opt"><h2>4 · Outline and link</h2><p class="note">New inspo is an outline pill. Search Pinterest is a plain text link, so it reads as a suggestion, not an action.</p>
+<div class="screen">
+ <div class="card inspo"><div class="row"><div class="ct">Inspo</div></div>
+  <div class="empty"><div class="em">✨</div><div class="h">Save inspo</div><div class="s">Links or pictures of outfits you love</div><button class="b outline"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New inspo</button></div></div>
+ <div class="card pin"><div class="pt">Find inspo on Pinterest</div><div class="ps">Quick search with piece names</div>
+  <div class="chips"><span>Cotton Oversized White Shirt</span><span>Cargo Pant</span><span>outfit</span></div><div class="link">Search Pinterest ↗</div></div>
+ <div class="bar"><button class="b back">‹ Back</button><button class="b dark grow">+ Add accessories</button></div>
+</div></section><section class="opt"><h2>5 · Cool grey</h2><p class="note">Both use the cool grey from the old secondary buttons. Calmer than white, but they look more disabled.</p>
+<div class="screen">
+ <div class="card inspo"><div class="row"><div class="ct">Inspo</div></div>
+  <div class="empty"><div class="em">✨</div><div class="h">Save inspo</div><div class="s">Links or pictures of outfits you love</div><button class="b grey"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New inspo</button></div></div>
+ <div class="card pin"><div class="pt">Find inspo on Pinterest</div><div class="ps">Quick search with piece names</div>
+  <div class="chips"><span>Cotton Oversized White Shirt</span><span>Cargo Pant</span><span>outfit</span></div><button class="b grey full">Search Pinterest ↗</button></div>
+ <div class="bar"><button class="b back">‹ Back</button><button class="b dark grow">+ Add accessories</button></div>
+</div></section></div></body></html>
