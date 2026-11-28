@@ -7261,7 +7261,11 @@ function renderOutfits(){
 
   const onPage = outfitRenderContext !== 'modal';
   const heroKey = onPage && heroCombo ? comboKey(heroCombo) : null;
-  const shown = heroKey ? outfitDisplayed.filter(c => comboKey(c) !== heroKey) : outfitDisplayed;
+  // The featured outfit is always in the list too, as its last card, so it is
+  // still there to open or heart after you have scrolled past it.
+  const shown = heroKey
+    ? outfitDisplayed.filter(c => comboKey(c) !== heroKey).concat([heroCombo])
+    : outfitDisplayed;
 
   // Nothing prints a combination count any more, on the page or in the
   // "Outfits with this piece" sheet. Load more still needs the total.
