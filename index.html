@@ -1984,6 +1984,17 @@
   .capsule-pick-trail{display:inline-flex;align-items:center;margin-left:8px;}
   .capsule-pick-lead{display:inline-flex;align-items:center;margin-right:8px;}
   .capsule-pick-label{display:inline-flex;align-items:center;min-width:0;}
+  /* An on/off row's switch, in the place a page row has its chevron. */
+  .row-switch{
+    position:relative;flex:none;margin-left:auto;width:46px;height:28px;border-radius:999px;
+    background:var(--line);transition:background .18s;
+  }
+  .row-switch::after{
+    content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s;
+  }
+  .row-switch.on{background:var(--accent);}
+  .row-switch.on::after{transform:translateX(18px);}
 
   /* Outfit filters */
   .base-toggle{display:flex;gap:6px;margin-bottom:12px;}
@@ -3713,8 +3724,8 @@ const rowChevron = '<span class="capsule-pick-mark go" aria-hidden="true">›</s
 function filterRowHtml(section){
   // Starred is on or off, so it applies right here instead of opening a page.
   if(section === 'stars'){
-    return `<button type="button" class="capsule-pick ${starFilter ? 'picked' : ''}" data-filter-row="stars" aria-pressed="${starFilter}"
-      onclick="toggleStarFilter()"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(starFilter, 16)}</span></span>${pickMark(starFilter)}</button>`;
+    return `<button type="button" class="capsule-pick" data-filter-row="stars" aria-pressed="${starFilter}"
+      onclick="toggleStarFilter()"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(starFilter, 16)}</span></span><span class="row-switch ${starFilter ? 'on' : ''}" aria-hidden="true"></span></button>`;
   }
   const value = filterSectionValue(section);
   return `<button type="button" class="capsule-pick" data-filter-row="${section}" onclick="openFilterSection('${section}')">
