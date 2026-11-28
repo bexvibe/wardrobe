@@ -742,12 +742,15 @@
   .photo-star .fave-inner{--s:1;}
   /* A starred piece wears it in the wardrobe too, small, in the corner. */
   .tile-star{
-    position:absolute;top:6px;right:6px;width:22px;height:22px;
+    /* Centred where an outfit card's heart is (its 44px button sits 4px in),
+       the same 24px size, with no circle: it is not a button here. */
+    position:absolute;top:14px;right:14px;width:24px;height:24px;
     display:flex;align-items:center;justify-content:center;
-    border-radius:50%;background:var(--surface);color:var(--ink);
-    box-shadow:var(--shadow-btn);pointer-events:none;
+    pointer-events:none;
   }
-  .tile-star svg{width:16px;height:16px;}
+  .tile-star svg{width:24px;height:24px;display:block;overflow:visible;}
+  .tile-star .star-svg:not(.on){stroke:#A6A6A6;}
+  .tile-star .star-svg.on{filter:drop-shadow(0 1px 1.5px rgba(242,169,0,.45));}
   .sheet-footer-inner.modal-actions{margin-top:0;flex-wrap:nowrap;}
   /* A tall sheet that has been scrolled earns the rest of the screen, less a
      sliver of page at the top to pull on. */
@@ -10183,7 +10186,7 @@ function render(){
       <div class="tile ${editMode ? 'select-mode' : ''} ${selected ? 'item-selected' : ''}" data-id="${i.id}" data-key="${i.id}" onclick="${clickHandler(i.id)}">
         ${editMode ? `<span class="select-check ${selected ? 'checked' : ''}">✓</span>` : ''}
         ${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : `<span class="no-photo">${esc(i.name)}</span>`}
-        ${i.starred && !editMode ? `<span class="tile-star" aria-label="Fave piece">${STAR_SVG(true, 12)}</span>` : ''}
+        ${i.starred && !editMode ? `<span class="tile-star" aria-label="Fave piece">${STAR_SVG(true, 24)}</span>` : ''}
       </div>
     `;
     }).join(''));
