@@ -7700,6 +7700,9 @@ async function loadAll(){
     Object.prototype.hasOwnProperty.call(itemsRes.data[0], 'tags');
   starsAvailable = itemsRes.data.length > 0 &&
     Object.prototype.hasOwnProperty.call(itemsRes.data[0], 'starred');
+  // The demo's stand-in database takes any column, and an empty one has no
+  // row to look at, so it would otherwise hide both until a reload.
+  if(window.__DEMO){ tagsAvailable = true; starsAvailable = true; }
 
   // The table answers for itself: a database without it errors here, and
   // the accessories button stays away rather than offering something that
