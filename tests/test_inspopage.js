@@ -50,7 +50,7 @@ const live = p => p.evaluate(()=>window.__WARDROBE_STATE.outfit_inspo.filter(r=>
     await p.click('#nav-inspo-btn'); await p.waitForTimeout(400);
     check('empty: the app\'s empty state',
       await p.isVisible('#inspo-empty') &&
-      (await p.textContent('#inspo-empty h3')).trim()==='Save your inspo');
+      (await p.textContent('#inspo-empty h3')).trim()==='Save inspo');
     await p.close();
   }
   {
