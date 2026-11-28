@@ -733,18 +733,24 @@
      in the corner of the picture, opposite the pencil. Off, it is the same
      grey outline the heart has. */
   .fave-heart.photo-star{top:4px;left:4px;right:auto;z-index:2;}
+  /* On a piece's own page the two swap sides: edit on the left, star on the right. */
+  .modal-photo:has(.photo-edit) .fave-heart.photo-star{left:auto;right:4px;}
+  .modal-photo .photo-edit{right:auto;left:10px;}
   .photo-star .star-svg{width:100%;height:100%;overflow:visible;display:block;}
   .photo-star .star-svg:not(.on){stroke:#A6A6A6;}
   .photo-star.on .star-svg{filter:drop-shadow(0 1px 1.5px rgba(242,169,0,.45));}
   .photo-star .fave-inner{--s:1;}
   /* A starred piece wears it in the wardrobe too, small, in the corner. */
   .tile-star{
-    position:absolute;top:6px;right:6px;width:22px;height:22px;
+    /* Centred where an outfit card's heart is (its 44px button sits 4px in),
+       the same 24px size, with no circle: it is not a button here. */
+    position:absolute;top:14px;right:14px;width:24px;height:24px;
     display:flex;align-items:center;justify-content:center;
-    border-radius:50%;background:var(--surface);color:var(--ink);
-    box-shadow:var(--shadow-btn);pointer-events:none;
+    pointer-events:none;
   }
-  .tile-star svg{width:16px;height:16px;}
+  .tile-star svg{width:24px;height:24px;display:block;overflow:visible;}
+  .tile-star .star-svg:not(.on){stroke:#A6A6A6;}
+  .tile-star .star-svg.on{filter:drop-shadow(0 1px 1.5px rgba(242,169,0,.45));}
   .sheet-footer-inner.modal-actions{margin-top:0;flex-wrap:nowrap;}
   /* A tall sheet that has been scrolled earns the rest of the screen, less a
      sliver of page at the top to pull on. */
@@ -1094,7 +1100,8 @@
      as the app's outfit cards, two to a row. */
   /* The picture runs the full width of the popup at its own proportions,
      so the card grows as tall as the picture needs. */
-  .inspo-page-body .inspo-big{cursor:default;display:block;min-height:0;max-height:none;margin-bottom:0;border-radius:16px;overflow:hidden;}
+  .inspo-page-body{padding-top:16px;}
+  .inspo-page-body .inspo-big{position:relative;cursor:default;display:block;min-height:0;max-height:none;margin-bottom:0;border-radius:16px;overflow:hidden;}
   .inspo-page-body .inspo-big:not(:has(img)){min-height:240px;}
   .inspo-page-body .inspo-big img{display:block;width:100%;height:auto;max-height:none;object-fit:cover;border-radius:16px;}
   .inspo-outfits-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:17px;margin:22px 0 10px;}
@@ -1977,6 +1984,17 @@
   .capsule-pick-trail{display:inline-flex;align-items:center;margin-left:8px;}
   .capsule-pick-lead{display:inline-flex;align-items:center;margin-right:8px;}
   .capsule-pick-label{display:inline-flex;align-items:center;min-width:0;}
+  /* An on/off row's switch, in the place a page row has its chevron. */
+  .row-switch{
+    position:relative;flex:none;margin-left:auto;width:46px;height:28px;border-radius:999px;
+    background:var(--line);transition:background .18s;
+  }
+  .row-switch::after{
+    content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s;
+  }
+  .row-switch.on{background:var(--accent);}
+  .row-switch.on::after{transform:translateX(18px);}
 
   /* Outfit filters */
   .base-toggle{display:flex;gap:6px;margin-bottom:12px;}
@@ -3706,8 +3724,8 @@ const rowChevron = '<span class="capsule-pick-mark go" aria-hidden="true">›</s
 function filterRowHtml(section){
   // Starred is on or off, so it applies right here instead of opening a page.
   if(section === 'stars'){
-    return `<button type="button" class="capsule-pick ${starFilter ? 'picked' : ''}" data-filter-row="stars" aria-pressed="${starFilter}"
-      onclick="toggleStarFilter()"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(starFilter, 16)}</span></span>${pickMark(starFilter)}</button>`;
+    return `<button type="button" class="capsule-pick" data-filter-row="stars" aria-pressed="${starFilter}"
+      onclick="toggleStarFilter()"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(starFilter, 16)}</span></span><span class="row-switch ${starFilter ? 'on' : ''}" aria-hidden="true"></span></button>`;
   }
   const value = filterSectionValue(section);
   return `<button type="button" class="capsule-pick" data-filter-row="${section}" onclick="openFilterSection('${section}')">
@@ -6457,12 +6475,9 @@ function drawInspoPage(id){
   layer.innerHTML = `
     <div class="outfit-page-inner">
       <div class="modal-body has-footer outfit-page-body inspo-page-body">
-        <div class="sheet-title-row">
-          <div class="modal-name">Inspo</div>
-          ${removable ? `<button class="round-btn" id="inspo-remove" type="button" aria-label="Remove inspo"
-              onclick='confirmRemoveInspo(${JSON.stringify(id)})'><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg></button>` : ''}
-        </div>
         <div class="inspo-big">
+          <button class="photo-edit" id="inspo-remove" type="button" aria-label="Remove inspo"
+              onclick='confirmRemoveInspo(${JSON.stringify(id)}, ${!removable})'><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg></button>
           ${g.image ? `<img src="${esc(g.image)}" alt="" referrerpolicy="no-referrer" decoding="async" onerror="this.remove()">` : ''}
           ${g.image ? '' : `<span class="inspo-src">${esc(g.source || 'Link')}</span>`}
         </div>
@@ -6616,9 +6631,31 @@ function openInspoViewer(id){
   openPage('inspopage', id, null, { removable: true });
 }
 
-function confirmRemoveInspo(id){
-  askConfirm({ title: 'Remove inspo?', body: 'It comes off this outfit. You can undo it right after.',
-    stay: 'Keep it', go: 'Remove', onConfirm: () => removeInspoFromViewer(id) });
+function confirmRemoveInspo(id, wholeGroup){
+  askConfirm({ title: 'Remove inspo?',
+    body: wholeGroup ? 'It comes off every outfit it is saved to. You can undo it right after.'
+                     : 'It comes off this outfit. You can undo it right after.',
+    stay: 'Keep it', go: 'Remove',
+    onConfirm: () => wholeGroup ? removeInspoGroup(id) : removeInspoFromViewer(id) });
+}
+
+// From the Inspo page, removing takes it off every outfit it is kept against.
+async function removeInspoGroup(id){
+  const g = inspoGroupFor(id);
+  if(!g) return;
+  const done = [];
+  for(const pin of g.pins){
+    const hit = await archiveInspo(pin.id);
+    if(hit) done.push(hit);
+  }
+  if(!done.length) return;
+  goBackFromSheet();
+  if(appMode === 'inspo') renderInspoPage();
+  showToast('Inspo removed', async () => {
+    let ok = false;
+    for(const hit of done.slice().reverse()) ok = (await restoreInspo(hit)) || ok;
+    if(ok && appMode === 'inspo') renderInspoPage();
+  });
 }
 
 async function removeInspoFromViewer(id){
@@ -10160,7 +10197,7 @@ function render(){
       <div class="tile ${editMode ? 'select-mode' : ''} ${selected ? 'item-selected' : ''}" data-id="${i.id}" data-key="${i.id}" onclick="${clickHandler(i.id)}">
         ${editMode ? `<span class="select-check ${selected ? 'checked' : ''}">✓</span>` : ''}
         ${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : `<span class="no-photo">${esc(i.name)}</span>`}
-        ${i.starred && !editMode ? `<span class="tile-star" aria-label="Fave piece">${STAR_SVG(true, 12)}</span>` : ''}
+        ${i.starred && !editMode ? `<span class="tile-star" aria-label="Fave piece">${STAR_SVG(true, 24)}</span>` : ''}
       </div>
     `;
     }).join(''));
