@@ -1094,7 +1094,8 @@
      as the app's outfit cards, two to a row. */
   /* The picture runs the full width of the popup at its own proportions,
      so the card grows as tall as the picture needs. */
-  .inspo-page-body .inspo-big{cursor:default;display:block;min-height:0;max-height:none;margin-bottom:0;border-radius:16px;overflow:hidden;}
+  .inspo-page-body{padding-top:16px;}
+  .inspo-page-body .inspo-big{position:relative;cursor:default;display:block;min-height:0;max-height:none;margin-bottom:0;border-radius:16px;overflow:hidden;}
   .inspo-page-body .inspo-big:not(:has(img)){min-height:240px;}
   .inspo-page-body .inspo-big img{display:block;width:100%;height:auto;max-height:none;object-fit:cover;border-radius:16px;}
   .inspo-outfits-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:17px;margin:22px 0 10px;}
@@ -6457,11 +6458,9 @@ function drawInspoPage(id){
   layer.innerHTML = `
     <div class="outfit-page-inner">
       <div class="modal-body has-footer outfit-page-body inspo-page-body">
-        <div class="sheet-title-row" style="justify-content:flex-end;margin-bottom:8px;">
-          <button class="round-btn" id="inspo-remove" type="button" aria-label="Remove inspo"
-              onclick='confirmRemoveInspo(${JSON.stringify(id)}, ${!removable})'><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg></button>
-        </div>
         <div class="inspo-big">
+          <button class="photo-edit" id="inspo-remove" type="button" aria-label="Remove inspo"
+              onclick='confirmRemoveInspo(${JSON.stringify(id)}, ${!removable})'><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg></button>
           ${g.image ? `<img src="${esc(g.image)}" alt="" referrerpolicy="no-referrer" decoding="async" onerror="this.remove()">` : ''}
           ${g.image ? '' : `<span class="inspo-src">${esc(g.source || 'Link')}</span>`}
         </div>
