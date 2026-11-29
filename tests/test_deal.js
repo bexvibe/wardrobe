@@ -200,8 +200,8 @@ const kept = async p => {
     });
     check('an impossible filter shows nothing rather than walking the space',
       r.shown === 0 && r.total === 0 && r.ms < 500, JSON.stringify(r));
-    check('and says so', (await p.textContent('#outfit-empty-title')).trim() === 'No outfits match',
-      (await p.textContent('#outfit-empty-title')).trim());
+    check('and says so', (await p.textContent('#outfit-empty-sub')).trim() === 'No outfits match. Try adjusting your filters.',
+      (await p.textContent('#outfit-empty-sub')).trim());
     await p.close();
   }
 

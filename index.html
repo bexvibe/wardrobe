@@ -2501,7 +2501,6 @@
     <div class="inspo-page-grid" id="inspo-page-grid"></div>
     <div class="empty" id="inspo-empty" style="display:none;">
       <span class="empty-emoji" aria-hidden="true">📌</span>
-      <h3>Save inspo</h3>
       <p class="empty-sub">Add links or pictures to an outfit to see them here</p>
     </div>
   </div>
@@ -6535,8 +6534,7 @@ function inspoSectionHtml(key, combo){
         </button>`).join('')}</div>`
     : `<div class="empty">
         <span class="empty-emoji" aria-hidden="true">✨</span>
-        <h3>Save inspo</h3>
-        <p class="empty-sub">Links or pictures of outfits you love</p>
+        <p class="empty-sub">Save links or pictures of outfits you love</p>
         <button class="empty-action inspo-new" id="inspo-add" type="button"
                 onclick='openInspoAdd(${JSON.stringify(key)})'><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New inspo</button>
       </div>`;
@@ -6923,9 +6921,11 @@ function renderSavedOutfits(){
     // just answers, and keeps its + up top.
     const firstVisit = !faveMsg && !narrowed && !want.length;
     document.getElementById('saved-empty-emoji').style.display = firstVisit ? '' : 'none';
-    document.getElementById('saved-empty-title').textContent =
-      faveMsg ? faveMsg[0] : (firstVisit ? 'Save your favourites' : 'No outfits match');
-    document.getElementById('saved-empty-sub').textContent = firstVisit ? 'Tap a heart to save it here' : '';
+    const plain = !faveMsg && !firstVisit;
+    const savedTitle = document.getElementById('saved-empty-title');
+    savedTitle.textContent = faveMsg ? faveMsg[0] : (firstVisit ? 'Save your favourites' : '');
+    savedTitle.style.display = plain ? 'none' : '';
+    document.getElementById('saved-empty-sub').textContent = firstVisit ? 'Tap a heart to save it here' : plain ? 'No outfits match. Try adjusting your filters.' : '';
     document.getElementById('saved-empty-hint').textContent = faveMsg ? faveMsg[1] : '';
     // While empty, the + sits in the middle of the page instead.
     document.getElementById('build-outfit-btn').style.display = firstVisit ? 'none' : '';
@@ -7334,15 +7334,19 @@ function renderOutfits(){
       const title = document.getElementById('outfit-empty-title');
       const action = document.getElementById('outfit-empty-action');
       const faveMsg = !bare && onPage ? faveEmptyMessage('outfits') : null;
-      if(title) title.textContent = bare ? 'Find outfits'
-        : faveMsg ? faveMsg[0] : 'No outfits match';
+      // A filter nothing gets past is a sentence, not a headline.
+      const plain = !bare && !faveMsg;
+      if(title){
+        title.textContent = bare ? 'Find outfits' : faveMsg ? faveMsg[0] : '';
+        title.style.display = plain ? 'none' : '';
+      }
       const hint = document.getElementById('outfit-empty-hint');
       if(hint) hint.textContent = faveMsg ? faveMsg[1] : '';
       if(action) action.style.display = bare ? 'inline-flex' : 'none';
       const emoji = document.getElementById('outfit-empty-emoji');
       if(emoji) emoji.style.display = bare ? 'block' : 'none';
       const sub = document.getElementById('outfit-empty-sub');
-      if(sub) sub.textContent = bare ? 'Add pieces to see all combos' : '';
+      if(sub) sub.textContent = bare ? 'Add pieces to see all combos' : plain ? 'No outfits match. Try adjusting your filters.' : '';
       // While empty, the + sits in the middle of the page instead.
       const buildBtn = document.getElementById('build-outfit-btn-all');
       if(buildBtn) buildBtn.style.display = bare ? 'none' : '';

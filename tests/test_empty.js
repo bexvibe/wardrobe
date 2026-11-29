@@ -118,8 +118,8 @@ const said = (p, sel) => p.evaluate(s => {
     await p.evaluate(()=>{ outfitTags = ['nothing-carries-this']; resetOutfitResults(); });
     await p.waitForTimeout(900);
     check('a filter nothing gets past says so, not "add pieces"',
-      (await said(p, '#outfit-empty-title')) === 'No outfits match',
-      await said(p, '#outfit-empty-title'));
+      (await said(p, '#outfit-empty-sub')) === 'No outfits match. Try adjusting your filters.',
+      await said(p, '#outfit-empty-sub'));
     check('and offers no button, because adding a piece is not the answer',
       await p.evaluate(()=>document.getElementById('outfit-empty-action')
         .style.display === 'none'));
@@ -143,8 +143,8 @@ const said = (p, sel) => p.evaluate(s => {
     });
     await p.waitForTimeout(500);
     check('a fave filter nothing matches reads the same',
-      (await said(p, '#saved-empty-title')) === 'No outfits match',
-      await said(p, '#saved-empty-title'));
+      (await said(p, '#saved-empty-sub')) === 'No outfits match. Try adjusting your filters.',
+      await said(p, '#saved-empty-sub'));
     check('and without it, it is back to the welcome', await (async()=>{
       await p.evaluate(()=>{ outfitFilters = emptySlotFilters();
                              favoriteOutfits = []; renderSavedOutfits(); });

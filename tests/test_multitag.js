@@ -165,8 +165,8 @@ const on = p => p.evaluate(()=>Array.from(
     check('a tag nothing carries empties the page',
       (await p.evaluate(()=>document.querySelectorAll('#saved-view .outfit-card').length))===0);
     check('and the line says so without repeating the tag',
-      (await p.textContent('#saved-empty-title')).trim() === 'No outfits match',
-      (await p.textContent('#saved-empty-title')).trim());
+      (await p.textContent('#saved-empty-sub')).trim() === 'No outfits match. Try adjusting your filters.',
+      (await p.textContent('#saved-empty-sub')).trim());
 
     // One set of filters over both halves: the tag is still on when you
     // switch. The sheet covers the nav, so leave it first, and open it again

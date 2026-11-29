@@ -78,8 +78,8 @@ async function addLink(p, text){
       await p.evaluate(()=>{
         const e = document.querySelector('#outfit-page .outfit-page-inspo .empty');
         const b = e.querySelector('.empty-action');
-        return e.querySelector('h3').textContent.trim() === 'Save inspo' &&
-          Boolean(e.querySelector('.empty-sub').textContent.trim()) && Boolean(b) &&
+        return !e.querySelector('h3') &&
+          e.querySelector('.empty-sub').textContent.trim() === 'Save links or pictures of outfits you love' && Boolean(b) &&
           b.textContent.trim() === 'New inspo' && b.getBoundingClientRect().height >= 44;
       }));
     check('the Pinterest search card is off for now',
