@@ -435,6 +435,10 @@
     cursor:pointer;
   }
   .empty-action:hover{background:var(--accent);}
+  /* New inspo is an offer, not the act of the page: white, so the one black
+     button on the screen is the one that does the main thing. */
+  .btn.inspo-new,.empty-action.inspo-new{background:#fff;color:var(--ink);}
+  .empty-action.inspo-new:hover,.btn.inspo-new:hover{background:#fff;opacity:.85;}
   /* A first visit: what the page is for, in a picture and a line. */
   .empty-emoji{display:block;font-size:26px;line-height:1;letter-spacing:4px;margin-bottom:12px;}
   .empty-sub{margin:8px 0 0;font-size:15px;line-height:1.45;}
@@ -6518,7 +6522,7 @@ function inspoSectionHtml(key, combo){
       <div class="inspo-chips">${chips}</div>
       <a class="btn small" id="inspo-search" href="${esc(inspoSearchUrl(combo))}" target="_blank" rel="noopener">Search Pinterest ↗</a>
     </div>`;
-  const add = `<button class="btn small" id="inspo-add" type="button"
+  const add = `<button class="btn small inspo-new" id="inspo-add" type="button"
       onclick='openInspoAdd(${JSON.stringify(key)})'><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New inspo</button>`;
   const head = `<div class="inspo-head"><h3 class="inspo-title">Inspo</h3>
     <div class="inspo-tools">${pins.length ? add : ''}</div></div>`;
@@ -6533,10 +6537,12 @@ function inspoSectionHtml(key, combo){
         <span class="empty-emoji" aria-hidden="true">✨</span>
         <h3>Save inspo</h3>
         <p class="empty-sub">Links or pictures of outfits you love</p>
-        <button class="empty-action" id="inspo-add" type="button"
+        <button class="empty-action inspo-new" id="inspo-add" type="button"
                 onclick='openInspoAdd(${JSON.stringify(key)})'><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New inspo</button>
       </div>`;
-  return `<div class="outfit-page-inspo">${head}${body}</div>${search}`;
+  // The Pinterest search card is off for now: `search` is built above and
+  // can go back here, after the section, when it returns.
+  return `<div class="outfit-page-inspo">${head}${body}</div>`;
 }
 
 // A small sheet over the outfit's page. Leaving any of these three goes

@@ -82,26 +82,10 @@ async function addLink(p, text){
           Boolean(e.querySelector('.empty-sub').textContent.trim()) && Boolean(b) &&
           b.textContent.trim() === 'New inspo' && b.getBoundingClientRect().height >= 44;
       }));
-    check('Search Pinterest is a card at the top, with an explainer and keyword chips',
-      await p.evaluate(()=>{
-        const card = document.querySelector('#outfit-page .inspo-search-card');
-        const s = document.getElementById('inspo-search');
-        const grid = document.querySelector('#outfit-page .empty');
-        return card.contains(s) && card.querySelector('.inspo-search-title') &&
-          card.querySelector('.inspo-search-sub').textContent.trim() &&
-          card.querySelectorAll('.inspo-chip').length >= 2 && s.getBoundingClientRect().top < grid.getBoundingClientRect().top;
-      }));
-    const href = await p.getAttribute('#inspo-search', 'href');
-    check('it opens Pinterest with the outfit\'s own pieces as the words',
-      href.startsWith('https://www.pinterest.com/search/pins/?q=') &&
-      await p.evaluate(h=>{
-        const q = decodeURIComponent(new URL(h).searchParams.get('q'));
-        const names = comboPieces(comboForKey(sheetTrail[sheetTrail.length-1].id)).slice(0,4)
-          .map(x=>x.name.replace(/[()]/g,' ').replace(/\s+/g,' ').trim());
-        return /outfit$/.test(q) && names.every(n => q.includes(n));
-      }, href), href);
-    check('in a new tab, so the app is still here when you come back',
-      (await p.getAttribute('#inspo-search', 'target')) === '_blank');
+    check('the Pinterest search card is off for now',
+      await p.evaluate(()=>!document.querySelector('#outfit-page .inspo-search-card') && !document.getElementById('inspo-search')));
+    check('and New inspo is the quiet white button, not black',
+      await p.evaluate(()=>{ const c = getComputedStyle(document.getElementById('inspo-add')).backgroundColor; return c === 'rgb(255, 255, 255)'; }));
     check('and it needs no outfit to have been kept first',
       await p.evaluate(k=>!isFavorited(k), key));
     await p.close();
