@@ -9,7 +9,7 @@ Start with the 5 marked **TEST**. If those look good together, do the rest.
 ### `ankle-boots-black` — Black ankle boots
 
 ```
-Product photograph of a single black leather ankle boot with a low heel, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of black leather ankle boots with a low heel, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Backpacks
@@ -127,13 +127,13 @@ Product photograph of a plain olive green bomber jacket, laid flat and photograp
 ### `boots-black` — Black boots
 
 ```
-Product photograph of a single black leather lace-up boot, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of black leather lace-up boots, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `boots-brown` — Brown boots
 
 ```
-Product photograph of a single dark brown leather lace-up boot, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of dark brown leather lace-up boots, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Bucket hats
@@ -341,7 +341,7 @@ Product photograph of a classic mid blue denim mini skirt, laid flat and photogr
 ### `heels-black` — Black heels
 
 ```
-Product photograph of a single black leather court heel, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of black leather court heels, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Hoodies
@@ -369,67 +369,67 @@ Product photograph of a plain navy blue pullover hoodie with a hood and front po
 ### `jeans-baggy-black` — Black baggy jeans
 
 ```
-Product photograph of a pair of baggy loose-fit wide-leg black denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of extra-baggy low-slung skater-style black denim jeans with a very wide leg that pools slightly at the hem, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-baggy-blue` — Mid blue baggy jeans
 
 ```
-Product photograph of a pair of baggy loose-fit wide-leg classic mid blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of extra-baggy low-slung skater-style classic mid blue denim jeans with a very wide leg that pools slightly at the hem, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-baggy-indigo` — Dark indigo baggy jeans
 
 ```
-Product photograph of a pair of baggy loose-fit wide-leg dark indigo denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of extra-baggy low-slung skater-style dark indigo denim jeans with a very wide leg that pools slightly at the hem, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-baggy-lightblue` — Light blue baggy jeans
 
 ```
-Product photograph of a pair of baggy loose-fit wide-leg light blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of extra-baggy low-slung skater-style light blue denim jeans with a very wide leg that pools slightly at the hem, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
-### `jeans-skinny-black` — Black skinny jeans
+### `jeans-barrel-black` — Black barrel jeans
 
 ```
-Product photograph of a pair of skinny-fit black denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of high-rise barrel-leg black denim jeans that curve out at the knee and taper to the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
-### `jeans-skinny-blue` — Mid blue skinny jeans
+### `jeans-barrel-blue` — Mid blue barrel jeans
 
 ```
-Product photograph of a pair of skinny-fit classic mid blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of high-rise barrel-leg classic mid blue denim jeans that curve out at the knee and taper to the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
-### `jeans-skinny-indigo` — Dark indigo skinny jeans
+### `jeans-barrel-indigo` — Dark indigo barrel jeans
 
 ```
-Product photograph of a pair of skinny-fit dark indigo denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of high-rise barrel-leg dark indigo denim jeans that curve out at the knee and taper to the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-straight-black` — Black straight jeans
 
 ```
-Product photograph of a pair of straight-leg black denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of relaxed straight-leg black denim jeans, mid-to-high rise, slightly roomy through the thigh, full length with a small stack at the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-straight-blue` — Mid blue straight jeans
 
 ```
-Product photograph of a pair of straight-leg classic mid blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of relaxed straight-leg classic mid blue denim jeans, mid-to-high rise, slightly roomy through the thigh, full length with a small stack at the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-straight-indigo` **TEST** — Dark indigo straight jeans
 
 ```
-Product photograph of a pair of straight-leg dark indigo denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of relaxed straight-leg dark indigo denim jeans, mid-to-high rise, slightly roomy through the thigh, full length with a small stack at the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-straight-lightblue` — Light blue straight jeans
 
 ```
-Product photograph of a pair of straight-leg light blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of relaxed straight-leg light blue denim jeans, mid-to-high rise, slightly roomy through the thigh, full length with a small stack at the ankle, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-white-white` — White white jeans
@@ -441,13 +441,13 @@ Product photograph of a pair of straight-leg white denim jeans, laid flat and ph
 ### `jeans-wide-blue` — Mid blue wide-leg jeans
 
 ```
-Product photograph of a pair of high-waisted wide-leg classic mid blue denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of high-rise wide-leg classic mid blue denim jeans with a long flowing leg, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `jeans-wide-indigo` — Dark indigo wide-leg jeans
 
 ```
-Product photograph of a pair of high-waisted wide-leg dark indigo denim jeans, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of high-rise wide-leg dark indigo denim jeans with a long flowing leg, laid flat and photographed straight from above, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Joggers
@@ -491,7 +491,7 @@ Product photograph of a pair of plain black full-length leggings, laid flat and 
 ### `loafers-black` — Black loafers
 
 ```
-Product photograph of a single black leather loafer, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of black leather loafers, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Long sleeves
@@ -599,7 +599,7 @@ Product photograph of a bright yellow hooded waterproof raincoat, laid flat and 
 ### `runners-white` — White running shoes
 
 ```
-Product photograph of a single white lightweight running shoe with no logo, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of white lightweight running shoes with no logo, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Sandals
@@ -679,13 +679,13 @@ Product photograph of a simple cream satin midi slip dress with thin straps, lai
 ### `sneakers-black` — Black sneakers
 
 ```
-Product photograph of a single black low-top leather sneaker with no logo, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of black low-top leather sneakers with no logo, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid pure white background (#FFFFFF), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ### `sneakers-white` **TEST** — White sneakers
 
 ```
-Product photograph of a single white low-top leather sneaker with no logo, side profile view, toe pointing left, sitting flat, centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
+Product photograph of a pair of white low-top leather sneakers with no logo, both shoes side by side and fully visible, not overlapping, shown from a front three-quarter angle (about 45 degrees), centred, the whole item fully in frame with generous empty margin on every side. Neat and unwrinkled, no model, no mannequin, no hanger, no people. No logos, no text, no labels, no brand marks. Plain flat solid mid-grey background (#8A8A8A), perfectly uniform: no shadow, no reflection, no gradient, no floor, no texture. Soft even studio lighting, sharp focus, true-to-life colour, high detail. Square image.
 ```
 
 ## Socks
