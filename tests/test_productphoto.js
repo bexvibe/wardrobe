@@ -64,7 +64,7 @@ const chooseCat = async (p, group, kid) => {
   await p.click('#add-item-btn'); await p.waitForTimeout(500);
   const opts = await p.evaluate(()=>[...document.querySelectorAll('#modal .inspo-opt')].map(e=>e.textContent.trim()));
   check('New piece offers three ways, by title alone',
-    JSON.stringify(opts)===JSON.stringify(['Add a photo','Paste a product link','Add many at once']), JSON.stringify(opts));
+    JSON.stringify(opts)===JSON.stringify(['Take a photo','Select from camera roll','Paste a link']), JSON.stringify(opts));
   check('as the same small sheet as Add inspo',
     await p.evaluate(()=>document.getElementById('modal-backdrop').classList.contains('compact')) && (await sheet(p)) === 'newpiece');
 
@@ -182,11 +182,11 @@ const chooseCat = async (p, group, kid) => {
     await p.evaluate(()=>document.getElementById('confirm-backdrop').classList.contains('open')));
   await p.close();
 
-  // One photo chosen in the many-at-once picker is simply a photo.
+  // One photo chosen in the camera roll picker is simply a photo.
   p = await open(b, { labels: ['Pants'] });
   await p.evaluate(()=>openNewPiece()); await p.waitForTimeout(300);
   await p.setInputFiles('#newpiece-bulk-input', [photo(1)]); await p.waitForTimeout(1200);
-  check('a single photo from the many picker goes to the form', await p.evaluate(()=>document.getElementById('form-backdrop').classList.contains('open')));
+  check('a single photo from the camera roll picker goes to the form', await p.evaluate(()=>document.getElementById('form-backdrop').classList.contains('open')));
   await p.close();
 
   await b.close();

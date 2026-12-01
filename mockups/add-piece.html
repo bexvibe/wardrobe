@@ -165,9 +165,9 @@
           <div class="sheet">
             <div class="grip"></div>
             <h2>New piece</h2>
-            <button class="sopt" data-go="s-pick1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Add a photo</span></button>
-            <button class="sopt" data-go="s-link1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Paste a product link</span></button>
-            <button class="sopt" data-go="s-sys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8"/></svg><span>Add many at once</span></button>
+            <button class="sopt" data-go="s-pick1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Take a photo</span></button>
+            <button class="sopt" data-go="s-sys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Select from camera roll</span></button>
+            <button class="sopt" data-go="s-link1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Paste a link</span></button>
           </div>
         </div>
 
@@ -416,12 +416,12 @@ document.querySelectorAll('[data-flow]').forEach(b=>b.onclick=()=>{
 /* ---- notes beside the phone ---- */
 const NOTES={
  's-wardrobe':['The wardrobe','One button, New piece, as now. It asks how you want to add instead of opening a form.'],
- 's-entry':['One door, three ways','The same sheet as Add inspo: a title and plain rows, no subtitles. Tapping outside closes it.<ul><li>Add a photo, for one piece you have in front of you.</li><li>Paste a product link, for something from a shop.</li><li>Add many at once, for catching up from your camera roll.</li></ul>'],
- 's-pick1':['1 · Add a photo','The phone\'s own picker, so camera and library are both there. Nothing for us to build or style.'],
+ 's-entry':['One door, three ways','The same sheet as Add inspo: a title and plain rows, no subtitles. Tapping outside closes it.<ul><li>Take a photo, for a piece you have in front of you.</li><li>Select from camera roll, one or many. Several chosen goes to the sort page.</li><li>Paste a link, for something from a shop.</li></ul>'],
+ 's-pick1':['1 · Take a photo','Opens the phone\'s camera. One photo goes straight to the review screen.'],
  's-review':['Review, for a photo or a link','<ul><li>Back and Save piece sit at the foot, as on every page.</li><li>The cutout runs the moment you choose, so the photo you see is already the piece alone.</li><li>Category is the same field as when editing a piece. It is filled in where the photo makes it clear (top, pants, skirt, dress, shoes) and says so; tap to change.</li><li>Where it cannot tell, the field is empty and says so. It never guesses silently.</li></ul>'],
  's-done1':['Done','Back to the wardrobe with the new piece in it.'],
- 's-link1':['2 · Product link','<ul><li>No Find button, and nothing under the field. Pictures are looked for as soon as a link is pasted, shown as the app’s own photo tiles.</li><li>The foot button is Add piece, off until you tap one of the pictures, then the same review screen as a photo.</li></ul><p>Some shops block automated fetches. Then no pictures appear, and Add a photo is the fallback.</p><button class="stagebtn" data-paste>Paste an example link</button>'],
- 's-sys':['3 · Add many at once','The phone\'s own multi-select picker. Choose as many as you like, then Add.'],
+ 's-link1':['2 · Product link','<ul><li>No Find button, and nothing under the field. Pictures are looked for as soon as a link is pasted, shown as the app’s own photo tiles.</li><li>The foot button is Add piece, off until you tap one of the pictures, then the same review screen as a photo.</li></ul><p>Some shops block automated fetches. Then no pictures appear, and Select from camera roll is the fallback.</p><button class="stagebtn" data-paste>Paste an example link</button>'],
+ 's-sys':['2 · Select from camera roll','The phone\'s own multi-select picker. One photo goes to the review screen; two or more go to the sort page.'],
  's-sort':['Sort your pieces','<ul><li>One white card with a row per piece, as the wardrobe’s list view: thumbnail, label, chevron.</li><li>Clear cases already show their category, marked <i>Suggested from the photo</i>. The rest say <b>Choose category</b> in purple and come first. Add stays off until every piece has one.</li><li>A row opens the same category page used when filtering or editing.</li></ul>'],
  's-cat':['The category page','The app\'s own picker: A to Z, one card of rows, Back and Search at the foot. A top-level choice opens what is inside it (Tops → Shirts, Blouses…). Search finds an inside category straight away.']
 };

@@ -2785,7 +2785,7 @@
 
 <div class="toast" id="toast"></div>
 <input type="file" id="hidden-photo-input" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
-<input type="file" id="newpiece-photo-input" accept="image/*" style="display:none" onchange="handleNewPiecePhoto(event)">
+<input type="file" id="newpiece-photo-input" accept="image/*" capture="environment" style="display:none" onchange="handleNewPiecePhoto(event)">
 <input type="file" id="newpiece-bulk-input" accept="image/*" multiple style="display:none" onchange="handleBulkPick(event)">
 <input type="file" id="inspo-file-input" accept="image/*" multiple style="display:none" onchange="handleInspoFiles(event)">
 
@@ -9516,6 +9516,7 @@ async function linkApi(path, url){
 // picture is cut out by itself: background, hanger and person gone.
 
 const NEWPIECE_ICONS = {
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   photo: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   many: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8"/></svg>'
@@ -9527,11 +9528,11 @@ function openNewPiece(){
     <div class="modal-body inspo-sheet">
       <h2 class="modal-name">New piece</h2>
       <button class="inspo-opt" id="newpiece-photo" type="button" onclick="document.getElementById('newpiece-photo-input').click()">
-        ${NEWPIECE_ICONS.photo}<span>Add a photo</span></button>
-      <button class="inspo-opt" id="newpiece-link" type="button" onclick="openLinkPage()">
-        ${NEWPIECE_ICONS.link}<span>Paste a product link</span></button>
+        ${NEWPIECE_ICONS.camera}<span>Take a photo</span></button>
       <button class="inspo-opt" id="newpiece-many" type="button" onclick="document.getElementById('newpiece-bulk-input').click()">
-        ${NEWPIECE_ICONS.many}<span>Add many at once</span></button>
+        ${NEWPIECE_ICONS.photo}<span>Select from camera roll</span></button>
+      <button class="inspo-opt" id="newpiece-link" type="button" onclick="openLinkPage()">
+        ${NEWPIECE_ICONS.link}<span>Paste a link</span></button>
     </div>`);
 }
 
@@ -9639,7 +9640,7 @@ function renderLinkResults(){
   if(!el || !linkPage) return;
   const lp = linkPage;
   const notes = {
-    none: 'No picture found on that page. Save one from it and use Add a photo instead.',
+    none: 'No picture found on that page. Save one from it and use Select from camera roll instead.',
     error: 'Could not open that link.',
     unavailable: 'Picking from a link is not available here.'
   };
