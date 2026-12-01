@@ -423,7 +423,7 @@ const box = (p, sel) => p.evaluate(s=>{ const r=document.querySelector(s).getBou
     check('closed mid-turn: nothing is left edge-on or half open',
       !(await up(p,'form-backdrop')) && !(await up(p,'modal-backdrop')) &&
       await p.evaluate(()=>!document.querySelector('.modal[class*="flip-"]') && sheetTrail.length===0));
-    await p.click('#add-item-btn'); await p.waitForTimeout(400);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(400);
     check('and the next thing opens normally, as a plain sheet',
       await up(p,'form-backdrop') &&
       JSON.stringify(await p.evaluate(()=>sheetTrail.map(e=>e.sheet)))==='["form"]');
@@ -446,7 +446,7 @@ const box = (p, sel) => p.evaluate(s=>{ const r=document.querySelector(s).getBou
   // ---- no card, no turn --------------------------------------------------
   {
     const p=await open(b);
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     check('a new piece is a card too, rising into place, with nothing to turn',
       await up(p,'form-backdrop') &&
       await p.evaluate(()=>{ const c=document.getElementById('form-backdrop').classList;

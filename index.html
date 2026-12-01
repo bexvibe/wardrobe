@@ -823,17 +823,43 @@
     box-shadow:var(--shadow-btn);padding:8px 14px;min-height:36px;cursor:pointer;
   }
   .form-photo-tool:disabled{opacity:.5;cursor:default;}
-  .form-link-panel{margin:10px 0 0;padding:12px;background:var(--surface);border-radius:12px;box-shadow:var(--shadow-btn);}
-  .form-link-row{display:flex;gap:8px;}
-  .form-link-row input{flex:1;min-width:0;}
-  .form-link-note{font-family:'Figtree',sans-serif;font-size:13px;color:var(--ink-soft);margin:8px 0 0;}
-  .form-link-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0;}
-  .form-link-pic{
-    aspect-ratio:1;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;
-    background:var(--page);cursor:pointer;
+  /* Ways to a better picture. While a photo is being cut out, the thumbnail
+     is veiled and turns, and Save waits. */
+  .form-photo-thumb{position:relative;}
+  .form-photo-thumb.cutting::after{content:'';position:absolute;inset:0;background:rgba(247,245,241,.72);}
+  .form-photo-thumb.cutting::before{
+    content:'';position:absolute;z-index:1;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;
+    border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:fp-spin .8s linear infinite;
   }
-  .form-link-pic img{width:100%;height:100%;object-fit:contain;display:block;}
-  .form-link-pic:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+  @keyframes fp-spin{to{transform:rotate(360deg);}}
+  .form-hint{font-family:'Figtree',sans-serif;font-size:13px;color:var(--ink-soft);margin:-6px 2px 0;}
+  .form-hint[hidden]{display:none;}
+  /* The link page: a field, then the pictures found, as the wardrobe's tiles. */
+  .link-input{
+    width:100%;box-sizing:border-box;min-height:48px;padding:13px 16px;
+    font-family:'Figtree',sans-serif;font-size:16px;color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;background:var(--surface);
+  }
+  .link-input:focus-visible{outline:2px solid var(--ink-soft);outline-offset:0;}
+  .link-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px;}
+  .link-tile{
+    position:relative;aspect-ratio:1;padding:0;overflow:hidden;cursor:pointer;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  }
+  .link-tile img{width:100%;height:100%;object-fit:contain;display:block;}
+  .link-tile.picked{outline:3px solid var(--brand);outline-offset:-3px;}
+  .link-tile.picked::after{
+    content:'✓';position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;
+    background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;
+  }
+  .link-tile.searching::before{
+    content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;
+    border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:fp-spin .8s linear infinite;
+  }
+  .link-note{font-family:'Figtree',sans-serif;font-size:14px;color:var(--ink-soft);margin:14px 2px 0;}
+  /* Sorting a batch: the wardrobe's list rows, with the category for the label. */
+  .name-row-title.need{color:var(--brand);font-weight:600;}
+  .name-row-thumb.cutting-thumb{position:relative;opacity:.55;}
   .form-photo-label{
     font-family:'Figtree',sans-serif;font-size:14px;font-weight:600;
   }
@@ -2414,7 +2440,7 @@
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
           </svg>
         </button>
-        <button class="btn" id="add-item-btn" type="button" onclick="openItemForm()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
+        <button class="btn" id="add-item-btn" type="button" onclick="openNewPiece()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
       </div>
     </header>
 
@@ -2426,7 +2452,7 @@
       <span class="empty-emoji" id="empty-emoji" aria-hidden="true">👗</span>
       <h3 id="empty-title">See all your clothes</h3>
       <p class="empty-sub" id="empty-sub">Add pieces here</p>
-      <button class="empty-action" onclick="openItemForm()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
+      <button class="empty-action" onclick="openNewPiece()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
     </div>
 
     <div class="bulk-bar" id="bulk-bar" style="display:none;"></div>
@@ -2455,7 +2481,7 @@
       <p class="empty-sub" id="outfit-empty-sub"></p>
       <p class="empty-hint" id="outfit-empty-hint"></p>
       <button class="empty-action" id="outfit-empty-action" style="display:none;"
-              onclick="openItemForm()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
+              onclick="openNewPiece()"><svg class="plus-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New piece</button>
     </div>
     <div style="text-align:center;margin-top:16px;">
       <button class="btn secondary" id="load-more-btn" onclick="loadMoreOutfits()" style="display:none;">Load more</button>
@@ -2649,7 +2675,6 @@
            the way to change it, before any of the fields. It used to be a
            bare button at the foot of the form with nothing to show you. -->
       <div id="form-photo-row"></div>
-      <div id="form-link-panel"></div>
       <div class="form-grid">
         <label>Name<input type="text" id="form-name" autocomplete="off" oninput="onFormNameInput()"></label>
         <!-- Category, tags and capsules are picked on pages of their own and
@@ -2664,6 +2689,7 @@
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
+        <p class="form-hint" id="form-category-why" hidden>Suggested from the photo. Tap to change it.</p>
         <input type="hidden" id="form-category">
         <div class="field-pick" id="form-tags-field">
           <span>Tags</span>
@@ -2759,6 +2785,8 @@
 
 <div class="toast" id="toast"></div>
 <input type="file" id="hidden-photo-input" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+<input type="file" id="newpiece-photo-input" accept="image/*" style="display:none" onchange="handleNewPiecePhoto(event)">
+<input type="file" id="newpiece-bulk-input" accept="image/*" multiple style="display:none" onchange="handleBulkPick(event)">
 <input type="file" id="inspo-file-input" accept="image/*" multiple style="display:none" onchange="handleInspoFiles(event)">
 
 <script>
@@ -3275,6 +3303,10 @@ const SHEETS = {
   formcategory: { backdrop: 'modal-backdrop', draw: null },
   formtags:     { backdrop: 'modal-backdrop', draw: null },
   formsource:   { backdrop: 'modal-backdrop', draw: null },
+  // Adding a piece: the three ways, the link page, and sorting a batch.
+  newpiece:  { backdrop: 'modal-backdrop', draw: null },
+  linkpage:  { backdrop: 'modal-backdrop', draw: null },
+  bulksort:  { backdrop: 'modal-backdrop', draw: () => drawBulkSort() },
   // Drawn into its own layer, not the sheet frame: nothing else is on a
   // backdrop while it is the sheet you are on.
   outfit:    { backdrop: null, draw: key => drawOutfitPage(key) },
@@ -8349,6 +8381,7 @@ async function handlePhotoUpload(event){
     clearStagedPhoto();
     stagedPhoto = { file, url: URL.createObjectURL(file) };
     renderFormPhotoRow(null);
+    formAutoCut(file);
     return;
   }
   if(!pendingPhotoItemId) return;
@@ -9067,7 +9100,7 @@ function drawItemForm(id){
   }
   editingItemId = id || null;
   clearStagedPhoto();
-  resetFormLink();
+  resetFormAuto();
   const item = id ? ITEMS.find(i => i.id === id) : null;
 
   document.getElementById('form-title').textContent = item ? 'Edit piece' : 'New piece';
@@ -9187,15 +9220,12 @@ function renderFormPhotoRow(item){
   const photo = item ? item.photo : (stagedPhoto && stagedPhoto.url);
   row.innerHTML = `
     <button type="button" class="form-photo" onclick='triggerPhotoUpload(${JSON.stringify(item ? item.id : null)})'>
-      <span class="form-photo-thumb">${photo
+      <span class="form-photo-thumb ${(!item && formCutting) ? 'cutting' : ''}">${photo
         ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" decoding="async">`
         : `<span>No<br>photo</span>`}</span>
       <span class="form-photo-label">${photo ? 'Replace photo' : 'Add photo'}</span>
     </button>
-    <div class="form-photo-tools">
-      ${photo ? `<button type="button" class="form-photo-tool" id="form-cutout-btn" onclick="cutOutFormPhoto()">Cut out garment</button>` : ''}
-      <button type="button" class="form-photo-tool" id="form-link-btn" onclick="toggleFormLinkPanel()">Photo from a link</button>
-    </div>`;
+    ${item && photo ? `<div class="form-photo-tools"><button type="button" class="form-photo-tool" id="form-cutout-btn" onclick="cutOutFormPhoto()">Cut out garment</button></div>` : ''}`;
 }
 
 // ---- Better pictures: a product link, and cutting the background out ----
@@ -9236,6 +9266,9 @@ async function removeBackground(blob, onProgress){
 // kept, which is what the cutout alone would have left minus the strays.
 const CLOTHES_LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm';
 const CLOTHES_MODEL = 'Xenova/segformer_b2_clothes';
+// What each thing the clothing model can name is called in the wardrobe.
+const GROUP_CATEGORY = { hat:'Hats', top:'Tops', skirt:'Skirts', pants:'Pants', dress:'Dresses', shoes:'Shoes', bag:'Accessories', scarf:'Accessories' };
+const CUTOUT_EDGE = 1280;
 const GARMENT_GROUPS = {
   hat: ['Hat'], top: ['Upper-clothes'], skirt: ['Skirt'], pants: ['Pants'], dress: ['Dress'],
   shoes: ['Left-shoe', 'Right-shoe'], bag: ['Bag'], scarf: ['Scarf']
@@ -9309,11 +9342,11 @@ function largestShape(mask, w, h){
 function dominantGarmentMask(segments, w, h){
   const byLabel = new Map(segments.map(s => [s.label, s.mask]));
   const countOf = m => { let n = 0; const ch = m.channels || 1; for(let i = 0; i < m.data.length; i += ch) if(m.data[i] > 127) n++; return n; };
-  let bestLabels = null, bestArea = 0;
-  for(const labels of Object.values(GARMENT_GROUPS)){
+  let bestLabels = null, bestArea = 0, bestGroup = null;
+  for(const [group, labels] of Object.entries(GARMENT_GROUPS)){
     let area = 0;
     for(const l of labels) if(byLabel.has(l)) area += countOf(byLabel.get(l));
-    if(area > bestArea){ bestArea = area; bestLabels = labels; }
+    if(area > bestArea){ bestArea = area; bestLabels = labels; bestGroup = group; }
   }
   if(!bestLabels) return null;
   const ref = byLabel.get(bestLabels.find(l => byLabel.has(l)));
@@ -9333,13 +9366,28 @@ function dominantGarmentMask(segments, w, h){
       }
     }
   }
-  return { keep, other };
+  return { keep, other, group: bestGroup };
 }
 
 // A photo in, the garment alone out: transparent everywhere else and cropped
 // to it. `onStatus` is told which step it is on, for the toast.
-async function isolateGarment(blob, onStatus){
+// A phone photo is several thousand pixels across; both models want far
+// fewer, and the work grows with the area.
+async function shrinkForCutout(blob){
+  try{
+    const bmp = await createImageBitmap(blob);
+    const scale = Math.min(1, CUTOUT_EDGE / Math.max(bmp.width, bmp.height));
+    if(scale === 1) return blob;
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(b => res(b || blob), 'image/jpeg', 0.92));
+  }catch(e){ return blob; }
+}
+
+async function isolateGarment(original, onStatus){
   const say = onStatus || (() => {});
+  const blob = await shrinkForCutout(original);
   say('cutout');
   const cut = await removeBackground(blob, (key, done, total) => say('cutout', key, done, total));
   const bmp = await createImageBitmap(cut);
@@ -9386,7 +9434,8 @@ async function isolateGarment(blob, onStatus){
     if(mask[i]){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
     else px[i * 4 + 3] = 0;
   }
-  if(x1 < 0) return { blob: cut, usedClothes: false };      // nothing left: hand back the plain cutout
+  const category = keep ? (GROUP_CATEGORY[keep.group] || null) : null;
+  if(x1 < 0) return { blob: cut, usedClothes: false, category };      // nothing left: hand back the plain cutout
   ctx.putImageData(img, 0, 0);
   const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04);
   x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
@@ -9395,7 +9444,7 @@ async function isolateGarment(blob, onStatus){
   out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
   out.getContext('2d').drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   const result = await new Promise(res => out.toBlob(res, 'image/png'));
-  return { blob: result, usedClothes: Boolean(keep) };
+  return { blob: result, usedClothes: Boolean(keep), category };
 }
 
 // The picture the form is showing, as bytes, or null when there is none to read.
@@ -9452,51 +9501,6 @@ async function cutOutFormPhoto(){
   }
 }
 
-// What the link box is showing: closed, or open with what the last look found.
-let formLink = { open: false, url: '', state: 'idle', images: [] };
-
-function resetFormLink(){
-  formLink = { open: false, url: '', state: 'idle', images: [] };
-  renderFormLinkPanel();
-}
-
-function toggleFormLinkPanel(){
-  formLink.open = !formLink.open;
-  renderFormLinkPanel();
-  if(formLink.open){
-    const input = document.getElementById('form-link-input');
-    if(input) input.focus();
-  }
-}
-
-function renderFormLinkPanel(){
-  const el = document.getElementById('form-link-panel');
-  if(!el) return;
-  if(!formLink.open){ el.innerHTML = ''; return; }
-  const notes = {
-    loading: 'Looking for pictures…',
-    none: 'No picture found on that page. Save one from the page and use Add photo instead.',
-    error: 'Could not open that link.',
-    unavailable: 'Picking from a link is not available here.',
-    getting: 'Getting that picture…'
-  };
-  const pics = formLink.images.map((u, i) =>
-    `<button type="button" class="form-link-pic" aria-label="Use picture ${i + 1}" onclick="useLinkPicture(${i})">
-       <img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async"
-            onerror="this.closest('.form-link-pic').remove()"></button>`).join('');
-  el.innerHTML = `<div class="form-link-panel">
-    <div class="form-link-row">
-      <input type="url" id="form-link-input" inputmode="url" autocapitalize="off" autocomplete="off"
-             placeholder="Paste a product link" value="${esc(formLink.url)}"
-             oninput="formLink.url = this.value"
-             onkeydown="if(event.key==='Enter'){event.preventDefault();findLinkPictures();}">
-      <button type="button" class="form-photo-tool" onclick="findLinkPictures()">Find</button>
-    </div>
-    ${notes[formLink.state] ? `<p class="form-link-note">${notes[formLink.state]}</p>` : ''}
-    ${pics ? `<p class="form-link-note">Tap the right one</p><div class="form-link-grid">${pics}</div>` : ''}
-  </div>`;
-}
-
 async function linkApi(path, url){
   const { data } = await client().auth.getSession();
   const token = data && data.session && data.session.access_token;
@@ -9505,48 +9509,353 @@ async function linkApi(path, url){
   return { status: res.status, res };
 }
 
-async function findLinkPictures(){
-  const url = normalizeInspoUrl(formLink.url);
-  if(!url){ formLink.state = 'error'; formLink.images = []; renderFormLinkPanel(); return; }
-  formLink.state = 'loading'; formLink.images = []; renderFormLinkPanel();
-  try{
-    if(IMAGE_URL.test(url)){ formLink.images = [url]; formLink.state = 'idle'; renderFormLinkPanel(); return; }
-    const { status, res } = await linkApi('/api/link-preview', url);
-    if(status === 401 || status === 503 || status === 404){ formLink.state = 'unavailable'; renderFormLinkPanel(); return; }
-    if(!res || !res.ok){ formLink.state = 'error'; renderFormLinkPanel(); return; }
-    const data = await res.json();
-    formLink.images = (data.images || (data.imageUrl ? [data.imageUrl] : [])).slice(0, 8);
-    formLink.state = formLink.images.length ? 'idle' : 'none';
-  }catch(e){
-    formLink.state = 'error';
-  }
-  renderFormLinkPanel();
+// ---- Adding a piece: three ways in ------------------------------------
+//
+// A photo, a product link, or many photos at once. All three end at the same
+// New piece form (or, for many, a page to sort them on), and in each the
+// picture is cut out by itself: background, hanger and person gone.
+
+const NEWPIECE_ICONS = {
+  photo: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  many: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8"/></svg>'
+};
+
+// The same small sheet as Add inspo: a title and plain rows.
+function openNewPiece(){
+  openInspoSheet('newpiece', null, `
+    <div class="modal-body inspo-sheet">
+      <h2 class="modal-name">New piece</h2>
+      <button class="inspo-opt" id="newpiece-photo" type="button" onclick="document.getElementById('newpiece-photo-input').click()">
+        ${NEWPIECE_ICONS.photo}<span>Add a photo</span></button>
+      <button class="inspo-opt" id="newpiece-link" type="button" onclick="openLinkPage()">
+        ${NEWPIECE_ICONS.link}<span>Paste a product link</span></button>
+      <button class="inspo-opt" id="newpiece-many" type="button" onclick="document.getElementById('newpiece-bulk-input').click()">
+        ${NEWPIECE_ICONS.many}<span>Add many at once</span></button>
+    </div>`);
 }
 
-async function useLinkPicture(i){
-  const url = formLink.images[i];
-  if(!url || formPhotoBusy) return;
-  setFormPhotoBusy(true);
-  formLink.state = 'getting'; renderFormLinkPanel();
+function handleNewPiecePhoto(event){
+  const file = event.target.files[0];
+  event.target.value = '';
+  if(file) startNewPieceFromFile(file);
+}
+
+// The form opens at once with the photo in it, veiled while it is cut out;
+// Save waits for the cutout. When the cutout is done the piece's category is
+// filled in if the photo made it clear and nothing is chosen yet.
+let formCutting = false, formCutToken = 0;
+
+function startNewPieceFromFile(file){
+  openItemForm(null);
+  clearStagedPhoto();
+  stagedPhoto = { file, url: URL.createObjectURL(file) };
+  renderFormPhotoRow(null);
+  formAutoCut(file);
+}
+
+function showCategorySuggestion(){ const el = document.getElementById('form-category-why'); if(el) el.hidden = false; }
+function hideCategorySuggestion(){ const el = document.getElementById('form-category-why'); if(el) el.hidden = true; }
+
+// Called when the form opens or closes: nothing carried over from the last one.
+function resetFormAuto(){
+  formCutToken++;
+  formCutting = false;
+  hideCategorySuggestion();
+  const save = document.getElementById('form-save-btn');
+  if(save) save.disabled = false;
+}
+
+async function formAutoCut(file){
+  const token = ++formCutToken;
+  formCutting = true;
+  renderFormPhotoRow(null);
+  const save = document.getElementById('form-save-btn');
+  if(save) save.disabled = true;
   try{
-    const { status, res } = await linkApi('/api/link-image', url);
-    if(!res || !res.ok) throw new Error('status ' + status);
-    const blob = await res.blob();
-    const file = new File([blob], 'product.' + (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'), { type: blob.type });
-    if(await giveFormPhoto(file)){
-      formLink = { open: false, url: '', state: 'idle', images: [] };
-      renderFormLinkPanel();
-      showToast('Photo added. Tap Cut out garment to leave just the piece');
-    }else{
-      formLink.state = 'error'; renderFormLinkPanel();
+    const res = await isolateGarment(file);
+    if(token !== formCutToken || !formBackdropOpen() || editingItemId) return;
+    const cut = new File([res.blob], 'cutout.png', { type: 'image/png' });
+    clearStagedPhoto();
+    stagedPhoto = { file: cut, url: URL.createObjectURL(cut) };
+    const field = document.getElementById('form-category');
+    if(res.category && !field.value.trim()){
+      field.value = res.category;
+      renderFormPickerRows();
+      showCategorySuggestion();
     }
   }catch(e){
-    console.error('[wardrobe] could not use that picture', e);
-    formLink.state = 'error'; renderFormLinkPanel();
-    showToast('Could not get that picture');
+    console.error('[wardrobe] automatic cutout failed', e);
+    if(token === formCutToken) showToast('Could not cut it out, so the original photo is kept');
   }finally{
-    setFormPhotoBusy(false);
+    if(token === formCutToken){
+      formCutting = false;
+      renderFormPhotoRow(null);
+      if(save) save.disabled = false;
+    }
   }
+}
+
+// ---- A product link --------------------------------------------------
+//
+// A page of its own. Pictures are looked for as soon as a link is pasted;
+// there is nothing to press. Choosing one and Add piece carries it to the
+// form, fetched by the server (a page cannot read another shop's pictures).
+let linkPage = null;
+
+function openLinkPage(){
+  linkPage = { url: '', pics: [], state: 'idle', pick: null, timer: null, busy: false };
+  pushSheet({ sheet: 'linkpage', id: null });
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-backdrop').classList.add('as-page');
+  modal.innerHTML = `
+    <div class="modal-body has-footer">
+      <div class="modal-name" style="margin-bottom:14px;">From a link</div>
+      <input type="url" class="link-input" id="link-page-input" inputmode="url" autocapitalize="off"
+             autocomplete="off" placeholder="Paste a product link" aria-label="Product link"
+             oninput="onLinkPageInput(this.value)">
+      <div id="link-page-results"></div>
+    </div>
+    <div class="sheet-footer split pagebar">
+      <div class="sheet-footer-inner">
+        <button class="btn secondary" type="button" onclick="leaveLinkPage()">${BACK_BTN_SVG}Back</button>
+        <div class="sheet-footer-actions"><button class="btn" id="link-page-add" type="button" disabled onclick="addFromLinkPage()">Add piece</button></div>
+      </div>
+    </div>`;
+  allowSheetDrag(null);
+  showSheetBackdrop('modal-backdrop');
+  const input = document.getElementById('link-page-input');
+  if(input) input.focus();
+}
+
+function leaveLinkPage(){
+  if(linkPage) clearTimeout(linkPage.timer);
+  linkPage = null;
+  goBackFromSheet();
+}
+
+function renderLinkResults(){
+  const el = document.getElementById('link-page-results');
+  if(!el || !linkPage) return;
+  const lp = linkPage;
+  const notes = {
+    none: 'No picture found on that page. Save one from it and use Add a photo instead.',
+    error: 'Could not open that link.',
+    unavailable: 'Picking from a link is not available here.'
+  };
+  if(lp.state === 'loading'){
+    el.innerHTML = '<div class="link-grid">' + [0, 1, 2, 3].map(() => '<div class="link-tile searching"></div>').join('') + '</div>';
+  }else if(lp.pics.length){
+    el.innerHTML = '<div class="link-grid">' + lp.pics.map((u, i) =>
+      `<button type="button" class="link-tile ${lp.pick === i ? 'picked' : ''}" aria-label="Picture ${i + 1}" onclick="pickLinkPicture(${i})">
+         <img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async"
+              onerror="this.closest('.link-tile').remove()"></button>`).join('') + '</div>';
+  }else{
+    el.innerHTML = notes[lp.state] ? `<p class="link-note">${notes[lp.state]}</p>` : '';
+  }
+  const add = document.getElementById('link-page-add');
+  if(add) add.disabled = lp.pick === null || lp.busy;
+}
+
+function onLinkPageInput(value){
+  const lp = linkPage;
+  if(!lp) return;
+  clearTimeout(lp.timer);
+  lp.url = value; lp.pick = null; lp.pics = [];
+  const url = normalizeInspoUrl(value);
+  if(!url){ lp.state = 'idle'; renderLinkResults(); return; }
+  lp.state = 'loading';
+  renderLinkResults();
+  lp.timer = setTimeout(() => findLinkPictures(url), 700);
+}
+
+async function findLinkPictures(url){
+  const lp = linkPage;
+  if(!lp) return;
+  let pics = [], state = 'none';
+  try{
+    if(IMAGE_URL.test(url)){ pics = [url]; }
+    else{
+      const { status, res } = await linkApi('/api/link-preview', url);
+      if(status === 401 || status === 503 || status === 404) state = 'unavailable';
+      else if(!res || !res.ok) state = 'error';
+      else{
+        const data = await res.json();
+        pics = (data.images || (data.imageUrl ? [data.imageUrl] : [])).slice(0, 8);
+      }
+    }
+  }catch(e){ state = 'error'; }
+  if(linkPage !== lp || normalizeInspoUrl(lp.url) !== url) return;   // moved on while it looked
+  lp.pics = pics;
+  lp.state = pics.length ? 'idle' : state;
+  renderLinkResults();
+}
+
+function pickLinkPicture(i){
+  if(!linkPage) return;
+  linkPage.pick = i;
+  renderLinkResults();
+}
+
+async function addFromLinkPage(){
+  const lp = linkPage;
+  if(!lp || lp.pick === null || lp.busy) return;
+  lp.busy = true;
+  const add = document.getElementById('link-page-add');
+  if(add){ add.disabled = true; add.textContent = 'Getting picture…'; }
+  try{
+    const { status, res } = await linkApi('/api/link-image', lp.pics[lp.pick]);
+    if(!res || !res.ok) throw new Error('status ' + status);
+    const blob = await res.blob();
+    const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    const file = new File([blob], 'product.' + ext, { type: blob.type });
+    clearTimeout(lp.timer);
+    linkPage = null;
+    startNewPieceFromFile(file);
+  }catch(e){
+    console.error('[wardrobe] could not use that picture', e);
+    showToast('Could not get that picture');
+    lp.busy = false;
+    if(add){ add.textContent = 'Add piece'; add.disabled = false; }
+  }
+}
+
+// ---- Many at once ----------------------------------------------------
+//
+// The phone's own picker takes as many photos as you like. Each is cut out
+// in the background, one after another, while you sort: a row per piece in
+// the wardrobe's list style, its category filled in where the photo made it
+// clear and "Choose category" where it did not. Add stays off until every
+// piece has one.
+let bulk = null, bulkAdding = false;
+
+function handleBulkPick(event){
+  const files = Array.from(event.target.files || []);
+  event.target.value = '';
+  if(!files.length) return;
+  if(files.length === 1){ startNewPieceFromFile(files[0]); return; }
+  bulk = { rows: files.map((file, i) => ({
+    id: i, file, out: null, url: URL.createObjectURL(file), thumb: null,
+    cat: null, auto: false, ready: false
+  })) };
+  pushSheet({ sheet: 'bulksort', id: null });
+  drawBulkSort();
+  runBulkQueue(bulk);
+}
+
+async function runBulkQueue(b){
+  for(const row of b.rows){
+    if(bulk !== b) return;
+    try{
+      const res = await isolateGarment(row.file);
+      if(bulk !== b) return;
+      row.out = new File([res.blob], 'cutout.png', { type: 'image/png' });
+      row.thumb = URL.createObjectURL(row.out);
+      if(res.category && !row.cat){ row.cat = res.category; row.auto = true; }
+    }catch(e){
+      console.error('[wardrobe] cutout failed for one photo', e);
+      row.out = row.file; row.thumb = row.url;
+    }
+    row.ready = true;
+    renderBulkRows();
+  }
+}
+
+function drawBulkSort(){
+  if(!bulk) return;
+  categoryTarget = null;
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-backdrop').classList.add('as-page');
+  modal.innerHTML = `
+    <div class="modal-body has-footer">
+      <div class="modal-name">Sort your pieces</div>
+      <p class="link-note" id="bulk-need" style="margin:4px 2px 12px;color:var(--brand);font-weight:600;"></p>
+      <div class="name-list" id="bulk-list"></div>
+    </div>
+    <div class="sheet-footer split pagebar">
+      <div class="sheet-footer-inner">
+        <button class="btn secondary" type="button" onclick="leaveBulkSort()">${BACK_BTN_SVG}Back</button>
+        <div class="sheet-footer-actions"><button class="btn" id="bulk-add" type="button" disabled onclick="bulkAdd()">Add pieces</button></div>
+      </div>
+    </div>`;
+  allowSheetDrag(null);
+  showSheetBackdrop('modal-backdrop');
+  renderBulkRows();
+}
+
+function renderBulkRows(){
+  const list = document.getElementById('bulk-list');
+  if(!list || !bulk) return;
+  const rows = bulk.rows.slice().sort((a, b) => (!b.cat) - (!a.cat));
+  list.innerHTML = rows.map(r => `
+    <div class="name-row" onclick="bulkChooseCategory(${r.id})" role="button">
+      <img class="name-row-thumb ${r.ready ? '' : 'cutting-thumb'}" src="${esc(r.thumb || r.url)}" alt="">
+      <div class="name-row-text">
+        <div class="name-row-title ${r.cat ? '' : 'need'}">${r.cat ? esc(r.cat) : 'Choose category'}</div>
+        ${r.cat && r.auto ? '<div class="name-row-sub">Suggested from the photo</div>' : ''}
+      </div>
+      <span class="piece-go" aria-hidden="true">›</span>
+    </div>`).join('');
+  const need = bulk.rows.filter(r => !r.cat).length;
+  const ready = bulk.rows.every(r => r.ready);
+  const n = bulk.rows.length;
+  const needEl = document.getElementById('bulk-need');
+  if(needEl) needEl.textContent = need ? `${need} need a category` : '';
+  const add = document.getElementById('bulk-add');
+  if(add && !bulkAdding){
+    add.disabled = need > 0 || !ready;
+    add.textContent = ready ? `Add ${n} pieces` : 'Getting them ready…';
+  }
+}
+
+// The category page the form uses, lent to one row.
+function bulkChooseCategory(id){
+  const row = bulk && bulk.rows.find(r => r.id === id);
+  if(!row) return;
+  openFormCategoryPicker({
+    get: () => row.cat || '',
+    set: c => { row.cat = c; row.auto = false; }
+  });
+}
+
+function endBulk(){
+  if(bulk) bulk.rows.forEach(r => {
+    URL.revokeObjectURL(r.url);
+    if(r.thumb && r.thumb !== r.url) URL.revokeObjectURL(r.thumb);
+  });
+  bulk = null;
+}
+
+function leaveBulkSort(){
+  if(bulkAdding) return;
+  askToLeave('pieces', () => { endBulk(); goBackFromSheet(); });
+}
+
+async function bulkAdd(){
+  if(!bulk || bulkAdding) return;
+  const rows = bulk.rows;
+  if(rows.some(r => !r.cat || !r.ready)) return;
+  bulkAdding = true;
+  const btn = document.getElementById('bulk-add');
+  if(btn) btn.disabled = true;
+  let added = 0, failed = 0;
+  for(let i = 0; i < rows.length; i++){
+    const row = rows[i];
+    if(btn) btn.textContent = `Adding ${i + 1} of ${rows.length}…`;
+    // A name is needed, and there is none yet: the category stands in for it.
+    const fields = { name: row.cat, brand: '', size: '', category: row.cat, price: '', source: '' };
+    if(tagsAvailable) fields.tags = [];
+    const saved = await saveItem(fields, null);
+    if(!saved){ failed++; continue; }
+    added++;
+    try{ await uploadPhotoFor(saved.id, row.out || row.file); }
+    catch(e){ console.error('[wardrobe] photo upload failed', e); failed++; }
+  }
+  bulkAdding = false;
+  endBulk();
+  closeModal();
+  render();
+  showToast(failed ? `${added} added, ${failed} did not save fully` : `${added} pieces added`);
 }
 
 // Category, tags and capsules are chosen on pages of their own: the form
@@ -9620,7 +9929,16 @@ const jsArg = v => JSON.stringify(v).replace(/'/g, '&#39;');
 const editPencil = (call, label) => `<button type="button" class="pick-edit" aria-label="${esc(label)}" onclick='${call}'><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>`;
 
 // -- Category: one of the list, or a word nothing has used yet.
-function openFormCategoryPicker(){
+// The bulk sort page borrows this picker for one row at a time: it hands in
+// where the chosen category is read from and written to. From the form there
+// is no target and the form's own field is used, as ever.
+let categoryTarget = null;
+const categoryChosen = () => categoryTarget
+  ? (categoryTarget.get() || '')
+  : document.getElementById('form-category').value.trim();
+
+function openFormCategoryPicker(target){
+  categoryTarget = (target && typeof target.get === 'function') ? target : null;
   pushSheet({ sheet: 'formcategory', id: null });
   drawFormCategoryPicker();
 }
@@ -9640,7 +9958,7 @@ function openFormCategoryGroup(shelf){
   formCatGroup = shelf;
   // Opening a main category chooses it, so it is already ticked inside —
   // unless the piece already has one of this group's own categories.
-  const cur = document.getElementById('form-category').value.trim();
+  const cur = categoryChosen();
   if(CATEGORY_TO_TAB[shelf] === shelf && CATEGORY_TO_TAB[cur] !== shelf) setFormCategory(shelf);
   const input = document.getElementById('form-pick-input');
   if(input) input.value = '';
@@ -9672,7 +9990,7 @@ function renderFormCategoryPicks(){
   if(!list || formPickKind !== 'category') return;
   const typed = (document.getElementById('form-pick-input').value || '').trim();
   const q = typed.toLowerCase();
-  const chosen = document.getElementById('form-category').value.trim();
+  const chosen = categoryChosen();
   const has = c => c.toLowerCase().includes(q);
   const rows = [];
   // A category you made up and chose stays on the list, ticked.
@@ -9720,8 +10038,10 @@ function renderFormCategoryPicks(){
 }
 
 function setFormCategory(c){
+  if(categoryTarget){ categoryTarget.set(c); return; }
   document.getElementById('form-category').value = c;
   formCategoryTouched = true;
+  hideCategorySuggestion();
 }
 
 function pickFormCategory(c){
@@ -9959,6 +10279,7 @@ function closeFormPicker(){
   if(formCategoryStepBack()) return;
   if(formPickKind === 'capsules'){ closeCapsulePicker(); return; }
   formPickKind = null;
+  categoryTarget = null;
   goBackFromSheet();
 }
 
@@ -9977,7 +10298,8 @@ function discardItemForm(){
   itemFormBaseline = null;
   formCapsuleIds = null;
   clearStagedPhoto();
-  resetFormLink();
+  resetFormAuto();
+  categoryTarget = null;
   editingItemId = null;
   // Back to the piece you were editing if that is where you came from,
   // rather than out to whatever page happens to be underneath.

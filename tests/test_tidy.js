@@ -505,7 +505,7 @@ const foldedCount = p => p.evaluate(()=>
       Boolean(document.querySelector('.toast-undo'))));
 
     // A new piece has nothing to replace or archive.
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     check('a new piece has nothing to archive',
       !(await p.isVisible('#form-archive-btn')));
     await p.close();

@@ -195,7 +195,7 @@ const tiles = p => p.evaluate(()=>document.querySelectorAll('#gallery .tile').le
   // ---- 6. And the category picker still knows both words ----
   {
     const p=await open(b);
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     await p.click('#form-category-field button'); await p.waitForTimeout(400);
     await p.fill('#form-pick-input', 'sho'); await p.waitForTimeout(300);
     const opts = await p.evaluate(()=>Array.from(

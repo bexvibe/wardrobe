@@ -28,7 +28,7 @@ const seed=fs.readFileSync(REPO + '/supabase/seed-items.json','utf8');
   await p.waitForSelector('#app-root',{state:'visible'}); await p.waitForTimeout(250);
 
   const NASTY = `Levi's 6" <b>heel</b> & co`;
-  await p.click('#add-item-btn'); await p.waitForTimeout(200);
+  await p.evaluate(() => openItemForm()); await p.waitForTimeout(200);
   await p.fill('#form-name', NASTY);
   await chooseCategory(p, 'Shoes');
   await p.click('#form-save-btn'); await p.waitForTimeout(600);

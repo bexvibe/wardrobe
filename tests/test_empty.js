@@ -42,10 +42,11 @@ const said = (p, sel) => p.evaluate(s => {
         const btn = document.querySelector('#empty .empty-action');
         return Boolean(btn) && btn.getBoundingClientRect().height >= 44;
       }));
-    check('which really opens the form', await (async()=>{
+    check('which opens the three ways to add a piece', await (async()=>{
       await p.click('#empty .empty-action'); await p.waitForTimeout(700);
       const up = await p.evaluate(()=>
-        document.getElementById('form-backdrop').classList.contains('open'));
+        document.getElementById('modal-backdrop').classList.contains('open') &&
+        [...document.querySelectorAll('#modal .inspo-opt')].length === 3);
       await p.evaluate(()=>closeModal()); await p.waitForTimeout(400);
       return up;
     })());

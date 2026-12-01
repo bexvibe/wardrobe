@@ -49,7 +49,7 @@ async function open(b, {withTags=true, tags={}}={}){
     check('works before the migration: items still load',
       (await shown(p)) === 83);
     check('no Filters pill on the wardrobe at all', !(await p.isVisible('#filters-fab')));
-    await p.click('#add-item-btn'); await p.waitForTimeout(300);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(300);
     check('tags field hidden in the form', !(await p.isVisible('#form-tags-field')));
     // saving must not attempt to write the missing column
     await p.fill('#form-name','No Tags Piece'); await p.click('#form-save-btn'); await p.waitForTimeout(500);
@@ -62,7 +62,7 @@ async function open(b, {withTags=true, tags={}}={}){
   {
     const p=await open(b);
     check('tags field shown once the column exists',
-      await (async()=>{ await p.click('#add-item-btn'); await p.waitForTimeout(300);
+      await (async()=>{ await p.evaluate(() => openItemForm()); await p.waitForTimeout(300);
                         return p.isVisible('#form-tags-field'); })());
     await p.fill('#form-name','Linen Shirt');
     await addTags(p, 'Summer,  WORK , summer');   // messy on purpose

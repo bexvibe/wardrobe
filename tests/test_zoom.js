@@ -41,7 +41,7 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   await p.evaluate(()=>closeSearch()); await p.waitForTimeout(300);
 
   // every field in the add/edit form
-  await p.click('#add-item-btn'); await p.waitForTimeout(500);
+  await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
   const small = await p.evaluate(()=>
     Array.from(document.querySelectorAll('#form-backdrop input, #form-backdrop textarea, #form-backdrop select'))
       .map(el=>({id:el.id||el.tagName, px:parseFloat(getComputedStyle(el).fontSize)}))

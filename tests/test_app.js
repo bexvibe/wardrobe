@@ -172,7 +172,7 @@ async function login(page) {
     await page.waitForTimeout(300);
     await login(page);
 
-    await page.click('#add-item-btn');
+    await page.evaluate(() => openItemForm());
     await page.waitForTimeout(250);
     await page.fill('#form-name', 'Test Trench');
     await chooseCategory(page, 'Jackets');

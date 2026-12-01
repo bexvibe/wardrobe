@@ -98,7 +98,7 @@ const confirmText = p => p.evaluate(()=>({
   // ---- 3. An untouched form leaves without a word ----
   {
     const p=await open(b);
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     await p.click('#form-backdrop .sheet-footer .btn.secondary'); await p.waitForTimeout(400);
     check('a new piece form you typed nothing into just closes',
       !(await confirmOpen(p)) &&
@@ -118,7 +118,7 @@ const confirmText = p => p.evaluate(()=>({
   // ---- 4. A half-written piece asks ----
   {
     const p=await open(b);
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     await p.fill('#form-name', 'Toteme'); await p.waitForTimeout(150);
     await p.click('#form-backdrop .sheet-footer .btn.secondary'); await p.waitForTimeout(400);
     check('one field filled in is enough to be asked', await confirmOpen(p));
@@ -323,7 +323,7 @@ const confirmText = p => p.evaluate(()=>({
       /id="edit-back-btn"/.test(src) && /class="btn secondary bulk-back"/.test(src));
 
     // And the editors leave the way the other sheets do.
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     const bar = await p.evaluate(()=>
       Array.from(document.querySelectorAll('#form-backdrop .sheet-footer .btn'))
         .map(x=>x.textContent.trim()));

@@ -62,7 +62,7 @@ async function open(b){
     ['the edit sheet',     async()=>{ await p.click('#item-page-edit'); }],
     ['the new piece form', async()=>{ await p.click('#form-backdrop .sheet-footer .btn.secondary');
                                       await p.evaluate(()=>closeModal());
-                                      await p.click('#add-item-btn'); }],
+                                      await p.evaluate(() => openItemForm()); }],
     ['outfits',            async()=>{ await p.click('#form-backdrop .sheet-footer .btn.secondary');
                                       await p.click('#nav-outfits-btn'); }],
     ['an outfit open',     async()=>{ await p.click('#outfit-gallery .outfit-card'); }],
@@ -116,7 +116,7 @@ async function open(b){
 
   // Add lives on the wardrobe, so go back for it.
   await p.click('#nav-inventory-btn'); await p.waitForTimeout(500);
-  await p.click('#add-item-btn'); await p.waitForTimeout(500);
+  await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
   check('so is the pinned Save bar',
     await p.evaluate(()=>/rgba?\(/.test(getComputedStyle(
       document.querySelector('#form-backdrop .sheet-footer')).boxShadow)));

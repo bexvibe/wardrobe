@@ -142,7 +142,7 @@ async function assertPattern(p, scope, label, name, outWord, inset = 0){
   // ---- 1. Adding a piece ----
   {
     const p=await open(b);
-    await p.click('#add-item-btn'); await p.waitForTimeout(500);
+    await p.evaluate(() => openItemForm()); await p.waitForTimeout(500);
     // A new piece is a card like the back of a piece's, 14px in each side.
     await assertPattern(p, '#form-backdrop', 'Save piece', 'new piece', undefined, 14);
 
