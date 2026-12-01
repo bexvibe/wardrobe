@@ -96,7 +96,7 @@
     if (out) out.style.display = 'none';
 
     var bar = document.createElement('div');
-    bar.style.cssText = 'position:sticky;top:0;z-index:9999;display:flex;gap:12px;justify-content:center;align-items:center;padding:8px 16px;font:13px/1.3 system-ui,sans-serif;background:#2b2b2b;color:#fff';
+    bar.style.cssText = 'position:relative;z-index:1;display:flex;gap:12px;justify-content:center;align-items:center;padding:8px 16px;font:13px/1.3 system-ui,sans-serif;background:#2b2b2b;color:#fff';
     // Full | Empty: a two-way switch between the demos; the one you are on is filled in.
     var seg = 'font:inherit;color:inherit;text-decoration:none;padding:2px 10px;';
     var on = 'background:#fff;color:#2b2b2b;';
