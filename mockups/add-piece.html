@@ -89,6 +89,7 @@
   /* Pickers, as the category page: one card, one row per option, a chevron. */
   .list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
   .row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:60px;padding:0 18px;background:none;border:0;border-bottom:1px solid transparent;font:400 16px var(--body);color:var(--ink);cursor:pointer;text-align:left;}
+  .row .chev,.field .chev{flex:none;width:16px;height:16px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .row .chev{width:16px;height:16px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .row .tick{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
   .fieldlabel{font:500 13px var(--body);color:var(--soft);margin:14px 0 6px;display:block;}
@@ -97,7 +98,7 @@
   input.txt{width:100%;font:inherit;font-size:15px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px;color:var(--ink);}
   input.txt:focus{outline:2px solid #555;outline-offset:0;}
 
-  .tilebox{aspect-ratio:1;border-radius:12px;background:var(--surface);display:grid;place-items:center;position:relative;overflow:hidden;}
+  .tilebox{aspect-ratio:1;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden;}
   .tilebox svg{width:78%;height:78%;}
   .spin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(247,245,241,.7);}
   .spin i{width:22px;height:22px;border-radius:50%;border:3px solid #d8d2c8;border-top-color:var(--accent);animation:sp .8s linear infinite;}
@@ -107,6 +108,18 @@
   .chip.need{border-color:var(--accent);color:var(--accent);background:transparent;}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink);}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  /* The wardrobe's list view: one white card, a row per piece with its
+     thumbnail, a label and a chevron. */
+  .rowcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;}
+  .prow{display:flex;align-items:center;gap:16px;width:100%;background:none;border:0;padding:8px 0;cursor:pointer;text-align:left;font:inherit;color:var(--ink);}
+  .pthumb{flex:none;width:56px;height:56px;border-radius:8px;background:var(--page);display:grid;place-items:center;position:relative;overflow:hidden;}
+  .pthumb svg{width:84%;height:84%;}
+  .ptext{flex:1;min-width:0;display:grid;}
+  .ptext b{font-weight:400;font-size:16px;}
+  .ptext b.need{color:var(--accent);font-weight:600;}
+  .ptext small{font-size:13px;color:var(--soft);}
+  .prow .chev{width:16px;height:16px;flex:none;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .cell{display:grid;gap:6px;}
   .cell .chip{width:100%;justify-content:center;padding:6px;font-size:12px;}
   .sel{outline:3px solid var(--accent);outline-offset:-3px;}
@@ -142,7 +155,7 @@
 
         <div class="scr on" id="s-wardrobe">
           <div class="topbar"><h1 class="ptitle">Wardrobe</h1><button class="newbtn" data-go="s-entry">+ New piece</button></div>
-          <div class="body"><div class="grid3" id="wardrobe-grid"></div></div>
+          <div class="body"><div class="grid2" id="wardrobe-grid"></div></div>
         </div>
 
         <!-- Entry: the same sheet as Add inspo -->
@@ -168,12 +181,8 @@
         <div class="scr" id="s-review">
           <h1 class="ptitle">New piece</h1>
           <div class="body">
-            <div class="card"><div class="tilebox" style="max-height:230px;margin:0 auto;background:var(--page)" id="review-photo"></div>
-              <div class="soft" id="review-note" style="text-align:center;margin-top:10px"></div>
-              <div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
-                <button class="chip" id="show-original">Original</button>
-                <button class="chip on" id="show-cut">Garment only</button>
-              </div></div>
+            <div class="card"><div class="tilebox" style="max-height:230px;margin:0 auto;background:var(--page);border-color:transparent" id="review-photo"></div>
+              </div>
             <label class="fieldlabel" for="review-name">Name</label>
             <input class="txt" id="review-name">
             <span class="fieldlabel">Category</span>
@@ -185,7 +194,7 @@
 
         <div class="scr" id="s-done1">
           <div class="topbar"><h1 class="ptitle">Wardrobe</h1><button class="newbtn" data-go="s-entry">+ New piece</button></div>
-          <div class="body"><div class="grid3" id="wardrobe-grid2"></div></div>
+          <div class="body"><div class="grid2" id="wardrobe-grid2"></div></div>
           <div class="toast">Added to wardrobe</div>
         </div>
 
@@ -194,13 +203,11 @@
           <h1 class="ptitle">From a link</h1>
           <div class="body">
             <input class="txt" id="link-input" placeholder="Paste a product link" aria-label="Product link" autocomplete="off">
-            <p class="soft" id="link-note" style="margin:10px 2px 0">Pictures are found as soon as you paste.</p>
-            <div id="link-results" style="display:none;margin-top:12px" class="card">
-              <span class="soft">Tap the one that shows the piece</span>
-              <div class="grid3" id="link-grid" style="margin-top:10px"></div>
+            <div id="link-results" style="display:none;margin-top:14px">
+              <div class="grid2" id="link-grid"></div>
             </div>
           </div>
-          <div class="dock"><button class="pill back" data-go="s-entry"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button><button class="pill main" id="link-use" disabled>Use this picture</button></div>
+          <div class="dock"><button class="pill back" data-go="s-entry"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button><button class="pill main" id="link-use" disabled>Add piece</button></div>
         </div>
 
         <!-- 3 · bulk -->
@@ -213,7 +220,7 @@
         <div class="scr" id="s-sort">
           <h1 class="ptitle">Sort your pieces</h1>
           <p class="soft" id="sort-need" style="margin:-6px 18px 10px;color:var(--accent);font-weight:600"></p>
-          <div class="body"><div class="grid3" id="sort-grid"></div></div>
+          <div class="body"><div class="rowcard" id="sort-grid"></div></div>
           <div class="dock"><button class="pill back" data-go="s-sys"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button><button class="pill main" id="sort-add" disabled>Add pieces</button></div>
         </div>
 
@@ -229,7 +236,7 @@
 
         <div class="scr" id="s-done3">
           <div class="topbar"><h1 class="ptitle">Wardrobe</h1><span class="chip on" style="margin-top:50px">Just added</span></div>
-          <div class="body"><div class="grid3" id="wardrobe-grid3"></div></div>
+          <div class="body"><div class="grid2" id="wardrobe-grid3"></div></div>
           <div class="toast" id="done3-toast"></div>
         </div>
       </div>
@@ -306,7 +313,6 @@ function startReview(kind,color,source){
 }
 function drawReview(cutting){
   $('#review-photo').innerHTML=svg(review.kind,review.color)+(cutting?'<div class="spin"><i></i></div>':'');
-  $('#review-note').textContent=cutting?'Removing the background and anything that is not the piece…':'Background, hanger and model removed';
   if(cutting) $('#review-name').value=review.source==='link'?'Auden check shirt':'';
   const f=$('#review-cat'); f.className='field'+(review.cat?' set':''); f.innerHTML=`<span>${review.cat||'Select category'}</span>${CHEV}`;
   $('#review-why').textContent=review.cat?(review.auto?'Suggested from the photo. Tap to change it.':''):'We could not tell what this is. Choose one.';
@@ -314,19 +320,18 @@ function drawReview(cutting){
 }
 
 /* ---- link: find automatically ---- */
-function resetLink(){ $('#link-input').value=''; $('#link-results').style.display='none'; $('#link-note').textContent='Pictures are found as soon as you paste.'; linkPick=null; $('#link-use').disabled=true; }
+function resetLink(){ $('#link-input').value=''; $('#link-results').style.display='none'; linkPick=null; $('#link-use').disabled=true; }
 function looksLikeLink(v){ return /^(https?:\/\/)?[^\s]+\.[a-z]{2,}[^\s]*$/i.test(v.trim()); }
+const LINK_PICS=[['tee','#E8E4DA'],['tee','#D9D3C7'],['tee','#9BB59C'],['pants','#B9A27F']];
 $('#link-input').addEventListener('input',e=>{
-  clearTimeout(linkTimer); linkPick=null; $('#link-use').disabled=true; $('#link-results').style.display='none';
+  clearTimeout(linkTimer); linkPick=null; $('#link-use').disabled=true;
   const v=e.target.value;
-  if(!v.trim()){ $('#link-note').textContent='Pictures are found as soon as you paste.'; return; }
-  if(!looksLikeLink(v)){ $('#link-note').textContent='That does not look like a link yet.'; return; }
-  $('#link-note').textContent='Looking for pictures…';
+  if(!looksLikeLink(v)){ $('#link-results').style.display='none'; return; }
+  // Searching starts by itself: a spinner where the pictures will be.
+  $('#link-grid').innerHTML=LINK_PICS.map(()=>'<div class="tilebox"><div class="spin"><i></i></div></div>').join('');
+  $('#link-results').style.display='block';
   linkTimer=setTimeout(()=>{
-    $('#link-note').textContent='Found 5. The product\'s own pictures come first.';
-    $('#link-grid').innerHTML=[['tee','#E8E4DA'],['tee','#D9D3C7'],['tee','#9BB59C'],['pants','#B9A27F'],['dress','#C9788C']]
-      .map((x,i)=>`<button class="tilebox" data-link="${i}" style="border:0;padding:0;cursor:pointer" aria-label="Picture ${i+1}">${svg(x[0],x[1])}<span class="tickbadge">✓</span></button>`).join('');
-    $('#link-results').style.display='block';
+    $('#link-grid').innerHTML=LINK_PICS.map((x,i)=>`<button class="tilebox" data-link="${i}" style="padding:0;cursor:pointer" aria-label="Picture ${i+1}">${svg(x[0],x[1])}<span class="tickbadge">✓</span></button>`).join('');
   },800);
 });
 $('#link-use').onclick=()=>{ if(linkPick!==null) startReview(...linkPick,'link'); };
@@ -350,8 +355,8 @@ function startSort(){
 function drawSort(){
   const all=chosen(), need=all.filter(i=>!i.cat), shown=all.slice().sort((a,b)=>(!b.cat)-(!a.cat));
   $('#sort-grid').innerHTML=shown.map(it=>{
-    const chip=it.cat?`<button class="chip ${it.auto?'auto':''}" data-cat="${it.id}">${it.cat}</button>`:`<button class="chip need" data-cat="${it.id}">Choose</button>`;
-    return `<div class="cell"><div class="tilebox">${svg(it.kind,it.color)}${it.ready?'':'<div class="spin"><i></i></div>'}</div>${chip}</div>`;
+    const label=it.cat?`<b>${it.cat}</b>${it.auto?'<small>Suggested from the photo</small>':''}`:'<b class="need">Choose category</b>';
+    return `<button class="prow" data-cat="${it.id}"><span class="pthumb">${svg(it.kind,it.color)}${it.ready?'':'<div class="spin"><i></i></div>'}</span><span class="ptext">${label}</span>${CHEV}</button>`;
   }).join('');
   $('#sort-need').textContent=need.length?`${need.length} need a category`:'';
   const ready=all.every(i=>i.ready);
@@ -393,7 +398,7 @@ document.addEventListener('click',e=>{
   const p1=e.target.closest('[data-pick1]'); if(p1){ const it=ITEMS[+p1.dataset.pick1]; startReview(it.kind,it.color,'photo'); return; }
   const lk=e.target.closest('[data-link]'); if(lk){
     const i=+lk.dataset.link; $$('[data-link]').forEach(b=>b.classList.toggle('sel',b===lk));
-    linkPick=[['tee','#E8E4DA'],['tee','#D9D3C7'],['tee','#9BB59C'],['pants','#B9A27F'],['dress','#C9788C']][i]; $('#link-use').disabled=false; return; }
+    linkPick=LINK_PICS[i]; $('#link-use').disabled=false; return; }
   const sy=e.target.closest('[data-sys]'); if(sy){ const id=+sy.dataset.sys; sysPicks.has(id)?sysPicks.delete(id):sysPicks.add(id); drawSys(); return; }
   const oc=e.target.closest('[data-opencat]'); if(oc){ openCat('review'); return; }
   const ct=e.target.closest('[data-cat]'); if(ct){ openCat(+ct.dataset.cat); return; }
@@ -403,8 +408,6 @@ document.addEventListener('click',e=>{
 });
 $('#sys-add').onclick=()=>{ freshSort=true; go('s-sort'); };
 $('#sort-add').onclick=()=>go('s-done3');
-$('#show-original').onclick=()=>{ $('#review-photo').innerHTML=`<div style="width:100%;height:100%;background:linear-gradient(#cfe0f0,#e8dcc8);display:grid;place-items:center;position:relative">${svg(review.kind,review.color)}<div style="position:absolute;bottom:6px;font-size:11px;color:#444;background:#fff9;padding:2px 8px;border-radius:8px">Original: person, hanger, scenery</div></div>`; $('#show-original').classList.add('on'); $('#show-cut').classList.remove('on'); };
-$('#show-cut').onclick=()=>{ drawReview(false); $('#show-original').classList.remove('on'); $('#show-cut').classList.add('on'); };
 document.querySelectorAll('[data-flow]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-flow]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   go({entry:'s-entry',photo:'s-pick1',link:'s-link1',bulk:'s-sys'}[b.dataset.flow]);
@@ -415,11 +418,11 @@ const NOTES={
  's-wardrobe':['The wardrobe','One button, New piece, as now. It asks how you want to add instead of opening a form.'],
  's-entry':['One door, three ways','The same sheet as Add inspo: a title and plain rows, no subtitles. Tapping outside closes it.<ul><li>Add a photo, for one piece you have in front of you.</li><li>Paste a product link, for something from a shop.</li><li>Add many at once, for catching up from your camera roll.</li></ul>'],
  's-pick1':['1 · Add a photo','The phone\'s own picker, so camera and library are both there. Nothing for us to build or style.'],
- 's-review':['Review, for a photo or a link','<ul><li>Back and Save piece sit at the foot, as on every page.</li><li>The cutout runs the moment you choose: background, hanger and model gone. Original and Garment only let you check it.</li><li>Category is the same field as when editing a piece. It is filled in where the photo makes it clear (top, pants, skirt, dress, shoes) and says so; tap to change.</li><li>Where it cannot tell, the field is empty and says so. It never guesses silently.</li></ul>'],
+ 's-review':['Review, for a photo or a link','<ul><li>Back and Save piece sit at the foot, as on every page.</li><li>The cutout runs the moment you choose, so the photo you see is already the piece alone.</li><li>Category is the same field as when editing a piece. It is filled in where the photo makes it clear (top, pants, skirt, dress, shoes) and says so; tap to change.</li><li>Where it cannot tell, the field is empty and says so. It never guesses silently.</li></ul>'],
  's-done1':['Done','Back to the wardrobe with the new piece in it.'],
- 's-link1':['2 · Product link','<ul><li>No Find button. Pictures are looked for as soon as a link is pasted.</li><li>The foot button is Use this picture, off until you tap one of the pictures.</li><li>Then the same review screen as a photo.</li></ul><p>Some shops block automated fetches. The note under the field says so and points to Add a photo.</p><button class="stagebtn" data-paste>Paste an example link</button>'],
+ 's-link1':['2 · Product link','<ul><li>No Find button, and nothing under the field. Pictures are looked for as soon as a link is pasted, shown as the app’s own photo tiles.</li><li>The foot button is Add piece, off until you tap one of the pictures, then the same review screen as a photo.</li></ul><p>Some shops block automated fetches. Then no pictures appear, and Add a photo is the fallback.</p><button class="stagebtn" data-paste>Paste an example link</button>'],
  's-sys':['3 · Add many at once','The phone\'s own multi-select picker. Choose as many as you like, then Add.'],
- 's-sort':['Sort your pieces','<ul><li>Cutouts and categories run in the background as soon as you pick.</li><li>Clear cases are already sorted and marked <i>auto</i>. A glance confirms them.</li><li>Unclear ones are first, outlined, and say <b>Choose</b>. Add stays off until every piece has a category.</li><li>Tapping any category opens the same page used when filtering or editing.</li></ul>'],
+ 's-sort':['Sort your pieces','<ul><li>One white card with a row per piece, as the wardrobe’s list view: thumbnail, label, chevron.</li><li>Clear cases already show their category, marked <i>Suggested from the photo</i>. The rest say <b>Choose category</b> in purple and come first. Add stays off until every piece has one.</li><li>A row opens the same category page used when filtering or editing.</li></ul>'],
  's-cat':['The category page','The app\'s own picker: A to Z, one card of rows, Back and Search at the foot. A top-level choice opens what is inside it (Tops → Shirts, Blouses…). Search finds an inside category straight away.']
 };
 function syncNotes(){
