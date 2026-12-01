@@ -138,3 +138,23 @@ survive. If the single-call route holds up, it is eight times cheaper and
 one call instead of five. If it does not, the question is whether chained
 fidelity is worth 5x the calls and a 576x864 ceiling.
 
+
+## Before the app is opened to other people
+
+The background remover on the New piece form is built for one user. Two things
+to settle before anyone else uses it.
+
+- **Licence.** The cutout library, `@imgly/background-removal`, is AGPL-3.0 (as
+  far as remembered; check it). Fine for a personal app. For other users it
+  means offering them the source, or buying a commercial licence from its
+  maker. Some alternative models (RMBG, for one) are non-commercial only. Check
+  the licence of any model before using it, including a clothing-specific one.
+  The call is isolated in `removeBackground()` in `index.html`, so swapping the
+  library is a contained change.
+- **Hangers.** The model keeps whatever looks like the main object, so hangers
+  usually stay. Idea: after the cutout, trim thin parts and keep only the
+  largest connected shape. That removes hooks and wire hangers but not thick
+  hanger shoulders. A clothes-specific segmentation model could do better; try
+  it on real hanger photos before committing to the extra download.
+- **Cost.** Nothing per image: the cutout runs on the device and the model comes
+  from a public CDN. Cutouts do use Supabase storage, as small webp files.
