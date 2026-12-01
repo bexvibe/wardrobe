@@ -79,6 +79,61 @@ const page = (html, type='text/html; charset=utf-8', url='https://shop.test/p/1'
     check(`fetching ${target} is refused`, blocked);
   }
 
+
+  // ---- Several pictures, best guess first ----
+  const shop = `<head><meta property="og:image" content="/og.jpg">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Product","name":"Tee","image":["https://cdn.test/a.jpg",{"url":"/b.jpg"}]}]}</script></head>
+    <body><img src="/logo.png" width="300"><img src="/site-logo.svg"><img src="/tiny.jpg" width="40" height="40">
+    <img src="/p/side.jpg" width="600"><img data-src="/p/back.jpg"><img src="data:image/gif;base64,AAAA"></body>`;
+  const many = lp.extractPreview(shop, 'https://shop.test/p/1');
+  check('the product\'s own pictures come first, then the preview, then big ones in the page',
+    JSON.stringify(many.images) === JSON.stringify(['https://cdn.test/a.jpg', 'https://shop.test/b.jpg',
+      'https://shop.test/og.jpg', 'https://shop.test/p/side.jpg', 'https://shop.test/p/back.jpg']), JSON.stringify(many.images));
+  check('logos, svgs, tiny and inline pictures are not offered',
+    !many.images.some(u => /logo|tiny|data:/.test(u)));
+  check('the single preview picture is unchanged by all this', many.imageUrl === 'https://shop.test/og.jpg');
+  check('a block of bad JSON is skipped, not fatal',
+    lp.extractPreview('<script type="application/ld+json">{nope</script><meta property="og:image" content="/o.jpg">', 'https://x.test').images.length === 1);
+  check('the same picture at two sizes is offered once',
+    lp.extractPreview('<meta property="og:image" content="https://c.test/a.jpg?w=200"><img src="https://c.test/a.jpg?w=900" width="900">', 'https://x.test').images.length === 1);
+  check('no more than eight',
+    lp.extractPreview(Array.from({length: 20}, (_, i) => `<img src="/i${i}.jpg" width="500">`).join(''), 'https://x.test').images.length === 8);
+  r = await call(lp.createHandler({ verify, fetchPage: page(shop) }), { headers: signedIn, url: withUrl('https://shop.test/p/1') });
+  check('the route returns the list too', r.status === 200 && r.body.images.length === 5 && r.body.imageUrl === 'https://shop.test/og.jpg');
+
+  // ---- /api/link-image ----
+  const li = require(path.join(__dirname, '..', 'api', 'link-image.js'));
+  const callImg = (handler, opts) => new Promise(resolve => {
+    const res = { statusCode: 200, headers: {}, setHeader(k, v){ this.headers[k] = v; },
+      end(body){ resolve({ status: this.statusCode, body, headers: this.headers }); } };
+    handler({ method: 'GET', headers: {}, url: '/api/link-image?url=', ...opts }, res);
+  });
+  const pixel = Buffer.from([1, 2, 3]);
+  const img = async () => ({ type: 'image/png', body: pixel });
+  const imgUrl = u => '/api/link-image?url=' + encodeURIComponent(u);
+  r = await callImg(li.createHandler({ verify, fetchImage: img }), { url: imgUrl('https://a.test/p.png') });
+  check('a picture needs a signed-in caller', r.status === 401, r.status);
+  r = await callImg(li.createHandler({ verify, fetchImage: img }), { headers: { authorization: 'Bearer nope' }, url: imgUrl('https://a.test/p.png') });
+  check('and not just any token', r.status === 401, r.status);
+  r = await callImg(li.createHandler({ verify: async () => 'unconfigured', fetchImage: img }), { headers: signedIn, url: imgUrl('https://a.test/p.png') });
+  check('not set up says so', r.status === 503, r.status);
+  for(const bad of ['', 'nonsense', 'file:///etc/passwd', 'ftp://a.test/x.png']){
+    r = await callImg(li.createHandler({ verify, fetchImage: img }), { headers: signedIn, url: imgUrl(bad) });
+    check(`"${bad}" is not a link (picture)`, r.status === 400, r.status);
+  }
+  r = await callImg(li.createHandler({ verify, fetchImage: img }), { headers: signedIn, url: imgUrl('https://a.test/p.png') });
+  check('a picture comes back as the bytes, typed, uncached and unsniffable',
+    r.status === 200 && Buffer.compare(r.body, pixel) === 0 && r.headers['Content-Type'] === 'image/png' &&
+    r.headers['Cache-Control'] === 'no-store' && r.headers['X-Content-Type-Options'] === 'nosniff');
+  r = await callImg(li.createHandler({ verify, fetchImage: async () => { throw new Error('not an image'); } }), { headers: signedIn, url: imgUrl('https://a.test/page') });
+  check('a page that is not a picture is an error the form can ignore', r.status === 400, r.status);
+  for(const target of ['http://127.0.0.1/a.png', 'http://localhost/a.png', 'http://169.254.169.254/latest/meta-data/',
+                       'http://10.0.0.1/a.png', 'https://example.com:8443/a.png', 'http://user:pw@example.com/a.png']){
+    let blocked = false;
+    try{ await li.fetchImage(target); }catch(e){ blocked = true; }
+    check(`fetching the picture at ${target} is refused`, blocked);
+  }
+
   const failed=results.filter(x=>!x).length;
   console.log(`\n${results.length-failed}/${results.length} checks passed`);
   process.exit(failed?1:0);

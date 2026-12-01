@@ -26,7 +26,7 @@ const http = require('node:http');
 const https = require('node:https');
 const net = require('node:net');
 
-const MAX_BYTES = 1024 * 1024;       // enough for the <head> of any page
+const MAX_BYTES = 2 * 1024 * 1024;   // a product page's structured data can sit well below the <head>
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 6000;
 
@@ -167,7 +167,78 @@ function extractPreview(html, baseUrl){
       if(u.protocol === 'http:' || u.protocol === 'https:') imageUrl = u.href;
     }catch(e){ /* a bad address is the same as none */ }
   }
-  return { imageUrl, source: found.site || null };
+  return { imageUrl, source: found.site || null, images: candidateImages(html, baseUrl, imageUrl) };
+}
+
+function absoluteImage(raw, baseUrl){
+  try{
+    const u = new URL(String(raw).trim(), baseUrl);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+  }catch(e){ return null; }
+}
+
+// Pictures a shop's structured data names for the product itself. These are
+// the most trustworthy: a page's og:image is as often a logo or a lifestyle
+// shot as the garment.
+function structuredImages(html, baseUrl){
+  const out = [];
+  const take = v => {
+    if(!v) return;
+    if(typeof v === 'string') out.push(v);
+    else if(Array.isArray(v)) v.forEach(take);
+    else if(typeof v === 'object') take(v.url || v.contentUrl);
+  };
+  const walk = node => {
+    if(!node || typeof node !== 'object') return;
+    if(Array.isArray(node)) return node.forEach(walk);
+    const types = [].concat(node['@type'] || []);
+    if(types.some(t => /^(Product|ProductGroup)$/i.test(String(t)))){
+      take(node.image);
+      if(Array.isArray(node.hasVariant)) node.hasVariant.slice(0, 3).forEach(v => v && take(v.image));
+    }
+    if(node['@graph']) walk(node['@graph']);
+  };
+  const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while((m = re.exec(String(html)))){
+    try{ walk(JSON.parse(m[1].trim())); }catch(e){ /* not every block is valid JSON */ }
+  }
+  return out.map(u => absoluteImage(u, baseUrl)).filter(Boolean);
+}
+
+// Large pictures that are in the page itself, for shops that give neither of
+// the above. Logos, icons and tracking pixels are not worth offering.
+const NOT_A_PRODUCT_PICTURE = /\.(svg|ico)(\?|$)|logo|icon|sprite|avatar|pixel|badge|flag|payment|banner|placeholder|spinner|1x1/i;
+function pageImages(html, baseUrl){
+  const out = [];
+  for(const tag of String(html).match(/<img\b[^>]*>/gi) || []){
+    const a = metaAttributes(tag);
+    let src = a['data-src'] || a['data-original'] || a.src || '';
+    if(!src && a.srcset) src = a.srcset.split(',').pop().trim().split(/\s+/)[0];
+    if(!src || src.startsWith('data:') || NOT_A_PRODUCT_PICTURE.test(src)) continue;
+    const w = parseInt(a.width, 10), h = parseInt(a.height, 10);
+    if((w && w < 200) || (h && h < 200)) continue;
+    const abs = absoluteImage(src, baseUrl);
+    if(abs) out.push(abs);
+    if(out.length >= 12) break;
+  }
+  return out;
+}
+
+// The pictures a page offers for its product, best guess first, no repeats.
+function candidateImages(html, baseUrl, previewImage){
+  const seen = new Set(), list = [];
+  const add = u => {
+    if(!u) return;
+    const key = u.split('?')[0];
+    if(seen.has(key)) return;
+    seen.add(key);
+    list.push(u);
+  };
+  structuredImages(html, baseUrl).forEach(add);
+  add(previewImage);
+  pageImages(html, baseUrl).forEach(add);
+  return list.slice(0, 8);
 }
 
 function hostOf(url){
@@ -220,10 +291,10 @@ function createHandler(deps){
     catch(e){ return send(400, { error: 'could not open that link' }); }
 
     const type = String((page.headers && page.headers['content-type']) || '');
-    if(type.startsWith('image/')) return send(200, { imageUrl: page.url, source: hostOf(page.url) });
+    if(type.startsWith('image/')) return send(200, { imageUrl: page.url, images: [page.url], source: hostOf(page.url) });
 
-    const { imageUrl, source } = extractPreview(page.body.toString('utf8'), page.url);
-    return send(200, { imageUrl, source: source || hostOf(page.url) });
+    const { imageUrl, source, images } = extractPreview(page.body.toString('utf8'), page.url);
+    return send(200, { imageUrl, images, source: source || hostOf(page.url) });
   };
 }
 
@@ -232,4 +303,6 @@ module.exports.createHandler = createHandler;
 module.exports.isPrivateAddress = isPrivateAddress;
 module.exports.extractPreview = extractPreview;
 module.exports.fetchPage = fetchPage;
+module.exports.verifySession = verifySession;
+module.exports.metaAttributes = metaAttributes;
 module.exports.safeLookup = safeLookup;
