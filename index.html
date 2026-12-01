@@ -9193,7 +9193,7 @@ function renderFormPhotoRow(item){
       <span class="form-photo-label">${photo ? 'Replace photo' : 'Add photo'}</span>
     </button>
     <div class="form-photo-tools">
-      ${photo ? `<button type="button" class="form-photo-tool" id="form-cutout-btn" onclick="cutOutFormPhoto()">Remove background</button>` : ''}
+      ${photo ? `<button type="button" class="form-photo-tool" id="form-cutout-btn" onclick="cutOutFormPhoto()">Cut out garment</button>` : ''}
       <button type="button" class="form-photo-tool" id="form-link-btn" onclick="toggleFormLinkPanel()">Photo from a link</button>
     </div>`;
 }
@@ -9219,6 +9219,183 @@ async function removeBackground(blob, onProgress){
   const lib = await loadBgRemoval();
   const run = lib.removeBackground || lib.default;
   return run(blob, { output: { format: 'image/png' }, progress: onProgress });
+}
+
+// ---- Leaving just the garment ----
+//
+// A product photo is rarely just the garment: a model is wearing it, or it
+// hangs from a hanger. The background cutout alone keeps all of that, since a
+// person or a hanger is "the main object" too. So a second, clothing-aware
+// model says which pixels are shirt, trousers, hat, skin, hair and so on;
+// only the dominant garment is kept, which drops the person and the hanger
+// together (neither is a clothing class). The cutout still draws the edge,
+// because the clothing model's own outline is coarse.
+//
+// When no clothing is found — a bag, say, or a shape it was not trained on —
+// thin parts are trimmed instead (hooks, wire hangers) and the largest shape
+// kept, which is what the cutout alone would have left minus the strays.
+const CLOTHES_LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm';
+const CLOTHES_MODEL = 'Xenova/segformer_b2_clothes';
+const GARMENT_GROUPS = {
+  hat: ['Hat'], top: ['Upper-clothes'], skirt: ['Skirt'], pants: ['Pants'], dress: ['Dress'],
+  shoes: ['Left-shoe', 'Right-shoe'], bag: ['Bag'], scarf: ['Scarf']
+};
+// Less than this much of the picture and it is probably not a garment at all.
+const MIN_GARMENT_SHARE = 0.04;
+let clothesPipe = null;
+
+function loadClothesPipe(onProgress){
+  if(!clothesPipe){
+    clothesPipe = import(CLOTHES_LIB_URL)
+      .then(m => m.pipeline('image-segmentation', CLOTHES_MODEL, { dtype: 'q8', progress_callback: onProgress }))
+      .catch(e => { clothesPipe = null; throw e; });
+  }
+  return clothesPipe;
+}
+
+// Grow (max) or shrink (min) a 0/1 mask by r pixels, one axis at a time.
+function morphMask(src, w, h, r, grow){
+  if(r < 1) return src;
+  const pick = grow ? Math.max : Math.min;
+  const tmp = new Uint8Array(src.length), out = new Uint8Array(src.length);
+  for(let y = 0; y < h; y++){
+    const row = y * w;
+    for(let x = 0; x < w; x++){
+      let v = grow ? 0 : 1;
+      const a = Math.max(0, x - r), b = Math.min(w - 1, x + r);
+      for(let i = a; i <= b; i++) v = pick(v, src[row + i]);
+      tmp[row + x] = v;
+    }
+  }
+  for(let x = 0; x < w; x++){
+    for(let y = 0; y < h; y++){
+      let v = grow ? 0 : 1;
+      const a = Math.max(0, y - r), b = Math.min(h - 1, y + r);
+      for(let j = a; j <= b; j++) v = pick(v, tmp[j * w + x]);
+      out[y * w + x] = v;
+    }
+  }
+  return out;
+}
+
+// Only the biggest connected shape of a 0/1 mask.
+function largestShape(mask, w, h){
+  const label = new Int32Array(mask.length);
+  const stack = new Int32Array(mask.length);
+  let best = 0, bestSize = 0, next = 0;
+  for(let start = 0; start < mask.length; start++){
+    if(!mask[start] || label[start]) continue;
+    next++;
+    let size = 0, top = 0;
+    stack[top++] = start; label[start] = next;
+    while(top){
+      const i = stack[--top]; size++;
+      const x = i % w, y = (i - x) / w;
+      if(x > 0 && mask[i - 1] && !label[i - 1]){ label[i - 1] = next; stack[top++] = i - 1; }
+      if(x < w - 1 && mask[i + 1] && !label[i + 1]){ label[i + 1] = next; stack[top++] = i + 1; }
+      if(y > 0 && mask[i - w] && !label[i - w]){ label[i - w] = next; stack[top++] = i - w; }
+      if(y < h - 1 && mask[i + w] && !label[i + w]){ label[i + w] = next; stack[top++] = i + w; }
+    }
+    if(size > bestSize){ bestSize = size; best = next; }
+  }
+  const out = new Uint8Array(mask.length);
+  if(best) for(let i = 0; i < mask.length; i++) if(label[i] === best) out[i] = 1;
+  return out;
+}
+
+// The garment the picture is mostly of, as a 0/1 mask at w x h, together with
+// everything else the model found in the picture that is not it — skin, hair,
+// the trousers under a shirt. Null when no garment takes up enough of it.
+function dominantGarmentMask(segments, w, h){
+  const byLabel = new Map(segments.map(s => [s.label, s.mask]));
+  const countOf = m => { let n = 0; const ch = m.channels || 1; for(let i = 0; i < m.data.length; i += ch) if(m.data[i] > 127) n++; return n; };
+  let bestLabels = null, bestArea = 0;
+  for(const labels of Object.values(GARMENT_GROUPS)){
+    let area = 0;
+    for(const l of labels) if(byLabel.has(l)) area += countOf(byLabel.get(l));
+    if(area > bestArea){ bestArea = area; bestLabels = labels; }
+  }
+  if(!bestLabels) return null;
+  const ref = byLabel.get(bestLabels.find(l => byLabel.has(l)));
+  const mw = ref.width, mh = ref.height;
+  if(bestArea / (mw * mh) < MIN_GARMENT_SHARE) return null;
+
+  const keep = new Uint8Array(w * h), other = new Uint8Array(w * h);
+  for(const [label, m] of byLabel){
+    if(label === 'Background') continue;
+    const target = bestLabels.includes(label) ? keep : other;
+    const ch = m.channels || 1;
+    for(let y = 0; y < h; y++){
+      const sy = Math.min(m.height - 1, Math.floor(y * m.height / h));
+      for(let x = 0; x < w; x++){
+        const si = (sy * m.width + Math.min(m.width - 1, Math.floor(x * m.width / w))) * ch;
+        if(m.data[si] > 127) target[y * w + x] = 1;
+      }
+    }
+  }
+  return { keep, other };
+}
+
+// A photo in, the garment alone out: transparent everywhere else and cropped
+// to it. `onStatus` is told which step it is on, for the toast.
+async function isolateGarment(blob, onStatus){
+  const say = onStatus || (() => {});
+  say('cutout');
+  const cut = await removeBackground(blob, (key, done, total) => say('cutout', key, done, total));
+  const bmp = await createImageBitmap(cut);
+  const w = bmp.width, h = bmp.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const px = img.data;
+
+  let keep = null;
+  try{
+    say('clothes');
+    const pipe = await loadClothesPipe((p) => say('clothes', p && p.status, p && p.loaded, p && p.total));
+    const url = URL.createObjectURL(blob);
+    try{ keep = dominantGarmentMask(await pipe(url), w, h); }
+    finally{ URL.revokeObjectURL(url); }
+  }catch(e){
+    console.warn('[wardrobe] clothing model unavailable; trimming instead', e);
+  }
+
+  const edge = Math.max(w, h);
+  let mask = new Uint8Array(w * h);
+  for(let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3] > 128 ? 1 : 0;
+  if(keep){
+    // The garment, a little wider than the model drew it (its outline is
+    // coarse), minus a little around anything that is not the garment, so no
+    // skin, hair or trouser edge is left clinging to it.
+    const near = Math.max(2, Math.round(edge * 0.003));
+    const room = morphMask(keep.keep, w, h, near, true);
+    const apart = morphMask(keep.other, w, h, Math.max(1, near - 1), true);
+    for(let i = 0; i < mask.length; i++) mask[i] &= room[i] & (apart[i] ^ 1);
+  }else{
+    const thin = Math.max(2, Math.round(edge * 0.012));
+    const opened = morphMask(morphMask(mask, w, h, thin, false), w, h, thin + 2, true);
+    for(let i = 0; i < mask.length; i++) mask[i] &= opened[i];
+  }
+  mask = largestShape(mask, w, h);
+
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const i = y * w + x;
+    if(mask[i]){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    else px[i * 4 + 3] = 0;
+  }
+  if(x1 < 0) return { blob: cut, usedClothes: false };      // nothing left: hand back the plain cutout
+  ctx.putImageData(img, 0, 0);
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04);
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  const result = await new Promise(res => out.toBlob(res, 'image/png'));
+  return { blob: result, usedClothes: Boolean(keep) };
 }
 
 // The picture the form is showing, as bytes, or null when there is none to read.
@@ -9257,15 +9434,19 @@ async function cutOutFormPhoto(){
   try{
     const src = await currentFormPhotoBlob();
     if(!src){ showToast('Add a photo first'); return; }
-    showToast('Removing background… the first time takes a little longer');
-    const out = await removeBackground(src, (key, done, total) => {
-      if(/fetch/i.test(String(key)) && total) showToast('Getting ready… ' + Math.round(done / total * 100) + '%');
+    showToast('Cutting out the garment… the first time takes a little longer');
+    let step = '';
+    const { blob: out } = await isolateGarment(src, (what, status, done, total) => {
+      if(what !== step){
+        step = what;
+        showToast(what === 'clothes' ? 'Finding the garment…' : 'Removing the background…');
+      }
     });
     const file = new File([out], 'cutout.png', { type: 'image/png' });
-    if(await giveFormPhoto(file)) showToast('Background removed');
+    if(await giveFormPhoto(file)) showToast('Garment cut out');
   }catch(e){
     console.error('[wardrobe] background removal failed', e);
-    showToast('Could not remove the background');
+    showToast('Could not cut out the garment');
   }finally{
     setFormPhotoBusy(false);
   }
@@ -9355,7 +9536,7 @@ async function useLinkPicture(i){
     if(await giveFormPhoto(file)){
       formLink = { open: false, url: '', state: 'idle', images: [] };
       renderFormLinkPanel();
-      showToast('Photo added. Tap Remove background if it needs it');
+      showToast('Photo added. Tap Cut out garment to leave just the piece');
     }else{
       formLink.state = 'error'; renderFormLinkPanel();
     }

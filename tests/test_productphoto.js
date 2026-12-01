@@ -37,6 +37,9 @@ async function open(b, { preview, imageStatus = 200 } = {}){
       const bin=atob('${PNG.toString('base64')}'); const a=new Uint8Array(bin.length);
       for(let i=0;i<a.length;i++)a[i]=bin.charCodeAt(i); return new Blob([a],{type:'image/png'}); }
       export default removeBackground;` }));
+  // The clothing model: finds no garment, so the form takes the trimming path.
+  await p.route('https://cdn.jsdelivr.net/npm/@huggingface/**', r=>r.fulfill({ contentType:'application/javascript',
+    body:`export async function pipeline(){ window.__clothes=(window.__clothes||0)+1; return async () => []; }` }));
   await p.goto('http://localhost:8933/index.html'); await p.waitForTimeout(400);
   await p.fill('#gate-password','correct-horse'); await p.click('#gate-submit');
   await p.waitForSelector('#app-root',{state:'visible'}); await p.waitForTimeout(800);
@@ -79,6 +82,7 @@ const staged = p => p.evaluate(()=>stagedPhoto ? { type: stagedPhoto.file.type, 
   // ---- Cutting out ----
   await p.click('#form-cutout-btn'); await p.waitForTimeout(1200);
   check('the cutout library was used once', await p.evaluate(()=>window.__cutouts) === 1);
+  check('and then the clothing model, to leave just the garment', await p.evaluate(()=>window.__clothes) === 1);
   const cut = await staged(p);
   check('the cutout replaces the staged photo', cut && cut.type === 'image/png');
   check('the buttons are usable again', await p.evaluate(()=>!document.getElementById('form-cutout-btn').disabled));

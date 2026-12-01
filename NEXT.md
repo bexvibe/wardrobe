@@ -151,10 +151,13 @@ to settle before anyone else uses it.
   the licence of any model before using it, including a clothing-specific one.
   The call is isolated in `removeBackground()` in `index.html`, so swapping the
   library is a contained change.
-- **Hangers.** The model keeps whatever looks like the main object, so hangers
-  usually stay. Idea: after the cutout, trim thin parts and keep only the
-  largest connected shape. That removes hooks and wire hangers but not thick
-  hanger shoulders. A clothes-specific segmentation model could do better; try
-  it on real hanger photos before committing to the extra download.
+- **Hangers and models.** Built: after the cutout, a clothing-aware model
+  (`Xenova/segformer_b2_clothes`, about 29 MB, loaded the first time) says which
+  pixels are the garment, and only the dominant garment is kept, so the person
+  and the hanger go. Its licence is listed as "other" (the training data is
+  research-only), so settle that before opening the app up. When it finds no
+  garment the code trims thin parts and keeps the largest shape instead. Known
+  rough edges: a sliver of a second garment under the hem, and flecks of
+  background where the cutout and the clothing model disagree.
 - **Cost.** Nothing per image: the cutout runs on the device and the model comes
   from a public CDN. Cutouts do use Supabase storage, as small webp files.
