@@ -1,0 +1,279 @@
+<title>Outfit card layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#EFEDE9;--fg:#171717;--muted:#66625C;--rule:#D9D5CE;--brand:#756694;
+    --serif:'Fraunces',Georgia,serif;--sans:'Work Sans',system-ui,sans-serif}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141415;--fg:#ECEAE6;--muted:#A19D96;--rule:#2B2A2D;color-scheme:dark}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);padding:40px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left))}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;text-wrap:balance}
+  h1{font-size:36px;line-height:1.15}h2{font-size:25px}h3{font-size:18px}
+  p{margin:0}.lead{color:var(--muted);max-width:64ch;margin:10px 0 0}
+  section{margin-top:56px;padding-top:24px;border-top:1px solid var(--rule)}
+  .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+
+  /* the app's own tokens */
+  .card{--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;color:var(--ink)}
+
+  /* ---------- the matrix: one row per outfit, one column per layout ---------- */
+  .scroller{overflow-x:auto;margin:22px -4px 0;padding:4px}
+  .matrix{display:grid;grid-template-columns:78px repeat(4,172px);gap:14px 14px;min-width:max-content;align-items:start}
+  .colh{font-family:var(--serif);font-size:17px;line-height:1.2}
+  .colh small{display:block;font:12px/1.35 var(--sans);color:var(--muted);margin-top:3px;max-width:172px}
+  .rowh{font-size:12px;color:var(--muted);padding-top:6px;line-height:1.35}
+  .rowh b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--fg);line-height:1}
+
+  /* ---------- a card: fixed 3:4 so every layout fits the same slot ---------- */
+  .card{width:172px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;position:relative}
+  .card .box{position:relative;width:100%;aspect-ratio:3/4}
+  .card img{display:block;object-fit:contain;max-width:none}
+  .abs{position:absolute}
+  .abs img{width:100%;height:100%;object-fit:contain}
+  .heart{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--surface);
+    box-shadow:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.09);display:grid;place-items:center;z-index:9;color:var(--soft)}
+  .heart svg{width:13px;height:13px}
+
+  /* 0 · today: rows, as index.html lays them out */
+  .now{width:172px}
+  .now .th{display:flex;flex-direction:column}
+  .now .up{display:flex}.now .up>*{width:33.333%;aspect-ratio:1}
+  .now .up.n1>*{width:100%;aspect-ratio:3/2}.now .up.n2>*{width:50%}
+  .now .lo{margin-top:4px;min-height:88px}.now .lo>*{width:100%;height:100%;min-height:88px}
+  .now .ex{margin-top:4px;display:flex;justify-content:center}.now .ex.hats{margin:0 0 4px}
+  .now .ex>*{width:38%;aspect-ratio:1}.now .ex.n2>*{width:30%}.now .ex.n3>*{width:24%}.now .ex.n4>*{width:20%}
+  .now img{object-fit:contain;width:100%;height:100%}
+
+  /* 2 · bento tiles */
+  .tile{position:absolute;border-radius:7px;background:var(--page);display:grid;place-items:center;overflow:hidden}
+  .tile img{width:88%;height:88%;object-fit:contain}
+  .tile.u img,.tile.b img{width:92%;height:92%}
+
+  /* 3 · collage */
+  .pc{position:absolute;filter:drop-shadow(0 1px 1.5px rgba(18,18,18,.22)) drop-shadow(0 4px 8px rgba(18,18,18,.10))}
+  .pc img{width:100%;height:100%;object-fit:contain}
+
+  /* 1 · body + rail */
+  .rail-sep{position:absolute;top:4%;bottom:4%;width:1px;background:var(--line)}
+
+  /* ---------- formulas ---------- */
+  .formula{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+  @media(max-width:820px){.formula{grid-template-columns:1fr}}
+  .fcard{background:#F7F5F1;color:#171717;border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
+  .fcard h3{margin-bottom:6px}
+  .fcard p{font-size:13.5px;color:#4f4b46}
+  .fcard ol{margin:10px 0 0;padding-left:18px;font-size:13px;color:#4f4b46}
+  .fcard li{margin:3px 0}
+  .fcard code{font:12px ui-monospace,Menlo,monospace;background:#E9E4F2;border-radius:4px;padding:1px 5px;color:#3d3354}
+
+  /* ---------- live phone ---------- */
+  .live{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-top:22px}
+  .phone{--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;
+    width:390px;max-width:100%;background:var(--page);border-radius:30px;padding:18px 16px 22px;color:var(--ink);
+    box-shadow:0 0 0 8px #1b1b1d,0 14px 40px rgba(0,0,0,.25)}
+  .phone h4{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 10px}
+  .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .seg button{font:600 13px var(--sans);min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--line);color:var(--soft);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .gal{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .gal .card{width:auto}
+  .gal .now .lo>*{min-height:88px}
+  .side{flex:1;min-width:260px;max-width:430px;color:var(--muted);font-size:14px}
+  .side p+p{margin-top:10px}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Outfits page</div>
+  <h1>Outfit card layouts</h1>
+  <p class="lead">Today every card is the same stack of rows: layers across the top, the bottom underneath, accessories along the foot. These are three other ways to arrange the same pieces. Each is a formula that takes whatever the outfit has (2 pieces or 5, a dress, a hat) and decides where everything goes. Every card below is a real saved outfit.</p>
+
+  <section>
+    <h2>Same outfits, four layouts</h2>
+    <p class="lead">Left to right: today, then three new formulas. Top to bottom: outfits with 2, 3, 4, 5 and 5 pieces, a dress, and a summer outfit with a hat and socks.</p>
+    <div class="scroller"><div class="matrix" id="matrix"></div></div>
+  </section>
+
+  <section>
+    <h2>The formulas</h2>
+    <div class="formula">
+      <div class="fcard"><h3>A · Body + rail</h3>
+        <p>Reads like a styling board. What you wear on your body is one tall column; everything you add sits in a rail beside it.</p>
+        <ol>
+          <li><code>body</code> = top over bottom, or the dress alone, overlapping a little so they read as worn</li>
+          <li><code>rail</code> = every other piece, stacked and evenly spaced: outer layer, knit, hat, shoes, bag</li>
+          <li>No rail? The body takes the full width</li>
+          <li>Rail pieces share the height, so five pieces just get slightly smaller</li>
+        </ol></div>
+      <div class="fcard"><h3>B · Bento</h3>
+        <p>Soft tiles of different sizes, like a magazine page. The tile you give the most space is the bottom, because it is the biggest garment.</p>
+        <ol>
+          <li>A tile pattern is chosen by piece count (2, 3, 4, 5, dress)</li>
+          <li><code>top</code> and <code>bottom</code> claim the biggest two tiles first</li>
+          <li>Layers, shoes, hats and bags fill the small tiles, in that order</li>
+          <li>Every card is a full rectangle, so a grid of them lines up</li>
+        </ol></div>
+      <div class="fcard"><h3>C · Flat-lay collage</h3>
+        <p>The pieces are dropped onto a table: overlapping, slightly rotated, with a soft shadow. The most casual and the most like a real flat-lay photo.</p>
+        <ol>
+          <li><code>bottom</code> goes in the middle, largest, at the back</li>
+          <li><code>top</code> overlaps it from the upper left, tilted one way</li>
+          <li>Outer layer peeks from behind the top, tilted the other way</li>
+          <li>Shoes, hats and bags land in the corners, small, tilted the other way again</li>
+        </ol></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>In the gallery</h2>
+    <p class="lead">The outfits gallery as it would look in two columns. Pick a layout.</p>
+    <div class="live">
+      <div class="phone">
+        <h4>Outfits</h4>
+        <div class="seg" id="seg"></div>
+        <div class="gal" id="gal"></div>
+      </div>
+      <div class="side" id="sideNote"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const D = /*PHOTOS*/;
+const items = D.items, outfits = D.outfits;
+
+/* ---- roles ------------------------------------------------------------ */
+const ROLE = {Jackets:'outer',Jumpers:'mid',Knitwear:'mid',Tops:'top',Shirts:'top',Pants:'bottom',Jeans:'bottom',
+  Shorts:'bottom',Skirts:'bottom',Dresses:'dress',Hats:'hat',Shoes:'shoes',Accessories:'acc'};
+const ORDER = ['outer','mid','hat','shoes','acc'];           // order the small pieces are placed in
+function parts(o){
+  const ps = o.ids.map(id => ({...items[id], id, role: ROLE[items[id].c] || 'acc'}));
+  const take = r => { const i = ps.findIndex(p => p.role === r); return i < 0 ? null : ps.splice(i,1)[0]; };
+  const top = take('top'), dress = take('dress'), bottom = take('bottom');
+  const rest = ps.sort((a,b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
+  return {top, bottom: dress || bottom, dress: !!dress, rest};
+}
+const img = p => `<img src="${p.u}" alt="${p.n}" ${p.c==='Shorts'?'style="padding:12% 0"':''}>`;
+const heart = `<span class="heart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>`;
+const pos = (r, extra='') => `left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%;${r.rot?`transform:rotate(${r.rot}deg);`:''}${r.z?`z-index:${r.z};`:''}${extra}`;
+
+/* ---- 0 · today ---------------------------------------------------------- */
+function layoutNow(o){
+  const {top, bottom, rest} = parts(o);
+  const upper = [...rest.filter(p=>p.role==='outer'), ...rest.filter(p=>p.role==='mid'), top].filter(Boolean);
+  const hats = rest.filter(p=>p.role==='hat'), ex = rest.filter(p=>!['outer','mid','hat'].includes(p.role));
+  const cell = p => `<div>${img(p)}</div>`;
+  return `<div class="card now">${heart}<div class="th">
+    ${hats.length?`<div class="ex hats n${Math.min(hats.length,4)}">${hats.map(cell).join('')}</div>`:''}
+    <div class="up n${upper.length}">${upper.map(cell).join('')}</div>
+    <div class="lo">${cell(bottom)}</div>
+    ${ex.length?`<div class="ex n${Math.min(ex.length,4)}">${ex.map(cell).join('')}</div>`:''}</div></div>`;
+}
+
+/* ---- A · body + rail ---------------------------------------------------- */
+function layoutRail(o){
+  const {top, bottom, dress, rest} = parts(o);
+  const railW = rest.length ? 36 : 0, bodyW = 100 - railW;
+  let body = '';
+  if(dress){
+    body = `<div class="abs" style="${pos({x:2,y:2,w:bodyW-4,h:96})}">${img(bottom)}</div>`;
+  } else if(top){
+    // top over bottom; the bottom starts before the top ends so they read as worn
+    const th = rest.length ? 50 : 52, bh = rest.length ? 56 : 54;
+    body = `<div class="abs" style="${pos({x:rest.length?1:6,y:0,w:rest.length?bodyW-2:70,h:th,z:2})}">${img(top)}</div>
+            <div class="abs" style="${pos({x:rest.length?3:26,y:100-bh,w:rest.length?bodyW-6:70,h:bh,z:1})}">${img(bottom)}</div>`;
+  } else body = `<div class="abs" style="${pos({x:0,y:0,w:bodyW,h:100})}">${img(bottom)}</div>`;
+  let rail = '';
+  if(rest.length){
+    const n = rest.length, gap = 2, h = Math.min(30, (100 - gap*(n-1)) / n), used = h*n + gap*(n-1), y0 = (100-used)/2;
+    rail = `<div class="rail-sep" style="left:${bodyW}%"></div>` + rest.map((p,i) =>
+      `<div class="abs" style="${pos({x:bodyW+2,y:y0+i*(h+gap),w:railW-2,h})}">${img(p)}</div>`).join('');
+  }
+  return `<div class="card">${heart}<div class="box">${body}${rail}</div></div>`;
+}
+
+/* ---- B · bento ---------------------------------------------------------- */
+// r: 'U' top (or first layer), 'B' bottom/dress, '*' next small piece
+const BENTO = {
+  2:  [{r:'U',x:0,y:0,w:100,h:48},{r:'B',x:0,y:50,w:100,h:50}],
+  '2d':[{r:'B',x:0,y:0,w:63,h:100},{r:'U',x:65,y:0,w:35,h:100}],
+  3:  [{r:'U',x:0,y:0,w:100,h:44},{r:'B',x:0,y:46,w:61,h:54},{r:'*',x:63,y:46,w:37,h:54}],
+  4:  [{r:'U',x:0,y:0,w:60,h:46},{r:'*',x:62,y:0,w:38,h:46},{r:'B',x:0,y:48,w:60,h:52},{r:'*',x:62,y:48,w:38,h:52}],
+  5:  [{r:'U',x:0,y:0,w:50,h:32},{r:'*',x:52,y:0,w:48,h:32},{r:'B',x:0,y:34,w:61,h:66},{r:'*',x:63,y:34,w:37,h:32},{r:'*',x:63,y:68,w:37,h:32}]
+};
+function layoutBento(o){
+  const {top, bottom, dress, rest} = parts(o);
+  const n = o.ids.length, slots = BENTO[dress && n===2 ? '2d' : n] || BENTO[5];
+  const pool = [...rest];
+  const ph = [];
+  slots.forEach(s => {
+    let p = s.r==='B' ? bottom : s.r==='U' ? (top || pool.shift()) : pool.shift();
+    if(p) ph.push(`<div class="tile ${s.r==='U'?'u':s.r==='B'?'b':''}" style="${pos(s)}">${img(p)}</div>`);
+  });
+  return `<div class="card">${heart}<div class="box">${ph.join('')}</div></div>`;
+}
+
+/* ---- C · collage -------------------------------------------------------- */
+// bottom at the back and biggest; top tilts over it; small pieces tilt back the other way
+const COLLAGE = {
+  top:    {2:{x:-2,y:0,w:76,h:56,rot:-5,z:2},3:{x:-2,y:0,w:70,h:50,rot:-5,z:2},4:{x:-2,y:18,w:68,h:46,rot:-5,z:3},5:{x:-2,y:22,w:66,h:44,rot:-6,z:3}},
+  bottom: {2:{x:26,y:30,w:78,h:72,rot:3,z:1},3:{x:28,y:24,w:76,h:76,rot:3,z:1},4:{x:30,y:30,w:74,h:72,rot:3,z:1},5:{x:32,y:32,w:72,h:70,rot:3,z:1}},
+  small:  {3:[{x:2,y:70,w:40,h:28,rot:-6,z:4}],
+           4:[{x:36,y:0,w:62,h:42,rot:4,z:2},{x:0,y:70,w:40,h:28,rot:-6,z:4}],
+           5:[{x:34,y:0,w:62,h:36,rot:4,z:2},{x:0,y:0,w:32,h:26,rot:-8,z:2},{x:0,y:72,w:38,h:27,rot:-6,z:4}]},
+  dress:  {x:14,y:-2,w:72,h:104,rot:0,z:1},
+  dressSmall:[{x:0,y:10,w:50,h:42,rot:-8,z:0}]
+};
+function layoutCollage(o){
+  const {top, bottom, dress, rest} = parts(o);
+  const n = o.ids.length, k = Math.min(Math.max(n,2),5);
+  const out = [];
+  if(dress){
+    out.push([bottom, COLLAGE.dress]);
+    rest.forEach((p,i)=>out.push([p, COLLAGE.dressSmall[i] || COLLAGE.dressSmall[0]]));
+    // layer behind the dress, to the side
+    out[1] && (out[1][1] = {x:46,y:6,w:54,h:44,rot:7,z:2});
+  } else {
+    out.push([bottom, COLLAGE.bottom[k]]);
+    top && out.push([top, COLLAGE.top[k]]);
+    const sm = COLLAGE.small[k] || [];
+    // hats come last so they sit in the small corner, layers peek from behind
+    const ordered = [...rest.filter(p=>p.role==='outer'||p.role==='mid'), ...rest.filter(p=>!['outer','mid'].includes(p.role))];
+    ordered.forEach((p,i)=>sm[i] && out.push([p, sm[i]]));
+  }
+  return `<div class="card">${heart}<div class="box">${out.map(([p,r])=>`<div class="pc" style="${pos(r)}">${img(p)}</div>`).join('')}</div></div>`;
+}
+
+const LAYOUTS = [
+  {key:'now', name:'Today', note:'Rows. Same for every outfit.', fn:layoutNow},
+  {key:'rail', name:'A · Body + rail', note:'The outfit as worn, accessories in a side rail.', fn:layoutRail},
+  {key:'bento', name:'B · Bento', note:'Tiles sized by role.', fn:layoutBento},
+  {key:'collage', name:'C · Flat-lay', note:'Overlapped and tilted, with shadow.', fn:layoutCollage}
+];
+
+/* matrix */
+const m = document.getElementById('matrix');
+m.innerHTML = `<div></div>` + LAYOUTS.map(l=>`<div class="colh">${l.name}<small>${l.note}</small></div>`).join('');
+const labels = ['2 pieces','3 pieces','4 pieces','5 pieces','5 + hat','Dress','5, summer'];
+outfits.forEach((o,i)=>{
+  m.insertAdjacentHTML('beforeend', `<div class="rowh"><b>${o.ids.length}</b>${labels[i].replace(/^\d /,'')}</div>` + LAYOUTS.map(l=>l.fn(o)).join(''));
+});
+
+/* live gallery */
+let cur = 'collage';
+const seg = document.getElementById('seg'), gal = document.getElementById('gal'), side = document.getElementById('sideNote');
+const NOTES = {
+  now:'Today: layers across the top, the bottom full width, accessories along the foot.',
+  rail:'<b>Body + rail.</b> A tall body column with the extras stacked beside it. It is the most orderly, and it makes accessories easy to scan because they always sit in the same place.',
+  bento:'<b>Bento.</b> Tinted tiles give every piece a clear boundary, so busy outfits stay legible. Cards align into a clean grid.',
+  collage:'<b>Flat-lay.</b> The most characterful: it looks like a photo of clothes laid on a floor. Overlap hides a little of the back pieces, so on a 5-piece outfit the layer under the top shows only its collar and shoulders.'
+};
+function paint(){
+  seg.innerHTML = LAYOUTS.map(l=>`<button aria-pressed="${l.key===cur}" data-k="${l.key}">${l.name.replace(/^[ABC] · /,'')}</button>`).join('');
+  const f = LAYOUTS.find(l=>l.key===cur).fn;
+  gal.innerHTML = [3,4,2,5,0,6].map(i=>f(outfits[i])).join('');
+  side.innerHTML = `<p>${NOTES[cur]}</p><p>Cards are a fixed 3:4 in the new layouts, so a row of two is always the same height. Today's cards grow and shrink with the piece count.</p>`;
+}
+seg.addEventListener('click', e => { const b = e.target.closest('button'); if(b){ cur = b.dataset.k; paint(); } });
+paint();
+</script>
