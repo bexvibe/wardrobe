@@ -53,15 +53,9 @@ async function dealUntil(p, test, tries=200){
     check('and a dress-free hero with both layers has jacket, jumper, top and bottom spaces',
       (await dealUntil(p, ()=>heroCombo.base !== 'dress' && heroCombo.jacket && heroCombo.jumper, 600)) &&
       await p.evaluate(()=>['jacket','jumper','top','bottom'].every(s=>document.querySelector('#hero-pop .hero-slot.'+s))));
-    // The card is a flat-lay in worn order: the layers sit behind the top, one
-    // either side, and the bottom is under the top. Layout offsets, because the
-    // pieces are tilted a little and a tilted box's rectangle is not its place.
-    check('jacket and jumper flank the top, and the bottom sits under it', await p.evaluate(()=>{
-      const el = s => document.querySelector('#hero-pop .hero-slot.'+s);
-      const jacket = el('jacket'), jumper = el('jumper'), top = el('top'), bottom = el('bottom');
-      return jacket.offsetTop === jumper.offsetTop &&
-             jacket.offsetLeft < top.offsetLeft && top.offsetLeft < jumper.offsetLeft &&
-             bottom.offsetTop > top.offsetTop;
+    check('jacket and jumper share the first layer, then top, then bottom', await p.evaluate(()=>{
+      const y = s => Math.round(document.querySelector('#hero-pop .hero-slot.'+s).getBoundingClientRect().top);
+      return y('jacket') === y('jumper') && y('top') > y('jacket') && y('bottom') > y('top');
     }));
     check('there is no shoes space', await p.evaluate(()=>!document.querySelector('#hero-pop .hero-slot.shoes')));
     check('a dress takes the place of the top and bottom',
@@ -70,10 +64,10 @@ async function dealUntil(p, test, tries=200){
                            !!document.querySelector('#hero-pop .hero-slot.dress')));
     // a shirt over a tee: two pieces in the top space, side by side
     check('a shirt over a tee sits side by side, not on top of each other',
-      (await dealUntil(p, ()=>heroCombo.base !== 'dress' && heroCombo.overtop && heroCombo.overtop.photo && heroCombo.top.photo, 600)) &&
+      (await dealUntil(p, ()=>heroCombo.base !== 'dress' && heroCombo.overtop, 400)) &&
       await p.evaluate(()=>{
-        const imgs = [...document.querySelectorAll('#hero-pop .hero-slot.top img')];
-        return imgs.length === 2 && imgs[0].offsetLeft + imgs[0].offsetWidth <= imgs[1].offsetLeft + 1;
+        const imgs = [...document.querySelectorAll('#hero-pop .hero-slot.top img')].map(i => i.getBoundingClientRect());
+        return imgs.length === 2 && imgs[0].right <= imgs[1].left + 1;
       }));
     check('and nothing is captioned', await p.evaluate(()=>!document.querySelector('#hero-pop .hero-slot .cap, .hero-caption')));
 
