@@ -1725,6 +1725,44 @@
   .hero-lock svg{width:14px;height:14px;display:block;}
   .hero-slot.locked .hero-lock{background:var(--ink);color:#fff;}
 
+  /* Featured outfit as a flat-lay in worn order. The board is the card's
+     inside; each kind of piece has one fixed rectangle (percent of the
+     board) and a small tilt, so a card always reads head to toe and nothing
+     is lost in the overlap. The rows dissolve so every space is placed
+     directly. --y0 leaves room for a hat. */
+  .hero-flat{position:relative;display:block;--y0:3%;}
+  .hero-flat.has-hat{--y0:13%;}
+  /* On the page the floating Shuffle pill sits over the foot of the card, so
+     the board stops short of it and the shoes are not covered. */
+  .hero-feature .hero-spaces.hero-flat{margin-bottom:26px;}
+  .hero-flat .hero-row{display:contents;}
+  .hero-flat .hero-slot{position:absolute;flex:none;height:auto;}
+  .hero-flat .hero-slot.top{z-index:3;left:22%;width:56%;top:var(--y0);height:44%;transform:rotate(-2deg);}
+  .hero-flat .hero-slot.bottom{z-index:2;left:28%;width:46%;top:calc(var(--y0) + 30%);height:calc(99% - var(--y0) - 30%);transform:rotate(1deg);}
+  .hero-flat .hero-slot.dress{z-index:2;left:20%;width:60%;top:calc(var(--y0) - 2%);height:calc(100% - var(--y0) + 2%);}
+  .hero-flat .hero-slot.jacket,.hero-flat .hero-slot.jumper{z-index:1;top:calc(var(--y0) + 1%);height:42%;width:44%;}
+  /* One layer peeks out from behind the top, on the right. */
+  .hero-flat.lay1 .hero-slot.jacket,.hero-flat.lay1 .hero-slot.jumper{left:40%;width:58%;top:var(--y0);height:48%;transform:rotate(4deg);}
+  .hero-flat.lay1:not(.is-dress) .hero-slot.top{left:4%;width:54%;}
+  .hero-flat.is-dress.lay1 .hero-slot.jacket,.hero-flat.is-dress.lay1 .hero-slot.jumper{left:58%;width:42%;top:calc(var(--y0) + 2%);height:42%;transform:rotate(5deg);}
+  /* Two layers flank the top, jacket left, jumper right. */
+  .hero-flat.lay2 .hero-slot.jacket{left:0;transform:rotate(-5deg);}
+  .hero-flat.lay2 .hero-slot.jumper{left:56%;transform:rotate(5deg);}
+  /* The top overlaps the bottom, so its padlock sits low left, clear of it. */
+  .hero-flat .hero-slot.top .hero-lock,.hero-flat .hero-slot.top .hero-badge{right:auto;left:10px;}
+  .hero-spaces.hero-flat > :first-child .hero-lock,
+  .hero-spaces.hero-flat > :first-child .hero-badge{top:auto;bottom:12px;}
+  /* Hat above the top, centred. */
+  .hero-flat .outfit-extras.outfit-hats{position:absolute;z-index:5;margin:0;left:37%;width:26%;top:0;height:20%;
+    justify-content:center;transform:rotate(3deg);}
+  /* Shoes bottom left, the next one bottom right. */
+  .hero-flat .outfit-extras:not(.outfit-hats){position:absolute;z-index:4;margin:0;left:0;right:0;bottom:0;height:29%;
+    justify-content:space-between;align-items:flex-end;}
+  .hero-flat .outfit-extras:not(.outfit-hats) > *{width:33%;max-width:none;height:100%;aspect-ratio:auto;}
+  .hero-flat .outfit-extras:not(.outfit-hats) > :first-child{transform:rotate(-4deg);}
+  .hero-flat .outfit-extras:not(.outfit-hats) > :nth-child(2){transform:rotate(4deg);}
+  .hero-flat .outfit-extras:not(.outfit-hats).n3 > *,.hero-flat .outfit-extras:not(.outfit-hats).n4 > *{width:26%;}
+
   /* Filters, up by New fave. The same button that floats on Faves, moved
      into the header on All and given its icon, so the page's two controls
      sit side by side at the top. */
@@ -5432,20 +5470,30 @@ function renderHero(){
          onclick="openHeroPopup()"
          onkeydown="if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); openHeroPopup(); }">
       ${faveHeartHtml(key)}
-      ${heroDressingHtml(c, 'hats')}
-      <div class="hero-spaces">${heroRowsHtml(c, true)}</div>
-      ${heroDressingHtml(c, 'extras')}
+      <div class="hero-spaces ${heroFlatClass(c)}">
+        ${heroDressingHtml(c, 'hats')}${heroRowsHtml(c, true)}${heroDressingHtml(c, 'extras')}
+      </div>
     </div>`);
   // In the popup the spaces are live.
   const body = document.getElementById('hero-pop-body');
   if(body) morphHtml(body, `
     <div class="outfit-card" data-key="hero-pop">
       ${faveHeartHtml(key)}
-      ${heroDressingHtml(c, 'hats')}
-      <div class="hero-spaces">${heroRowsHtml(c)}</div>
-      ${heroDressingHtml(c, 'extras')}
+      <div class="hero-spaces ${heroFlatClass(c)}">
+        ${heroDressingHtml(c, 'hats')}${heroRowsHtml(c)}${heroDressingHtml(c, 'extras')}
+      </div>
     </div>`);
   renderShuffleFab();
+}
+
+// The featured outfit is laid out as a flat-lay in worn order, and every kind
+// of piece has one fixed spot so it reads head to toe: hat above, layers
+// behind the top, top over the bottom, shoes bottom left, the rest bottom
+// right. These classes tell the CSS which pieces there are.
+function heroFlatClass(c){
+  const layers = ['jacket','jumper'].filter(sl => heroSlotPieces(sl, c).length).length;
+  const hats = appMode === 'saved' ? outfitLayout(c).hats.length : 0;
+  return `hero-flat lay${layers}${hats ? ' has-hat' : ''}${c.base === 'dress' ? ' is-dress' : ''}`;
 }
 
 // On Faves the featured outfit is a kept one, and a kept outfit can wear
