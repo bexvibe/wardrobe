@@ -12,7 +12,7 @@
   .wrap{max-width:430px;margin:0 auto}
   h1{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 4px}
   .lead{color:var(--soft);font-size:13.5px;margin:0 0 12px}
-  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
   .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--line);color:var(--soft);font:600 13px var(--sans);cursor:pointer}
   .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
   .note{font-size:12.5px;color:var(--soft);margin:2px 0 12px}
@@ -95,6 +95,16 @@
   .opt b{display:block;font-size:15px}
   .opt span{display:block;font-size:12.5px;color:var(--soft)}
   .opt svg{width:24px;height:24px;flex:none}
+  .cnt{min-width:20px;height:20px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;font-weight:600;display:inline-grid;place-items:center;padding:0 6px}
+  .cpill{position:absolute;left:8px;top:8px;z-index:250;min-height:40px;border:0;border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:var(--btn);padding:0 12px 0 10px;font:600 13px var(--sans);display:flex;align-items:center;gap:6px;cursor:pointer}
+  .cpill svg,.barbtn svg{width:18px;height:18px}
+  .barbtn{width:100%;min-height:46px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:600 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:var(--btn)}
+  .barbtn.small{width:auto;padding:0 14px;min-height:40px}
+  .bar{margin:2px 0 10px}
+  .hd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}
+  .hdt{font-family:var(--serif);font-size:18px}
+  .foot .btn.mid{padding:0 14px;font-size:14px}
+  .foot .btn svg{flex:none}
   .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;pointer-events:none;animation:fade 1.6s forwards}
   @keyframes fade{0%{opacity:0;transform:translate(-50%,-6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
 </style>
@@ -172,10 +182,14 @@ const accIds = () => (draft ? draft.acc : saved.acc);
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const editing = () => !!draft;
+const isBtn = () => flow.startsWith('btn');
+let pickSnap = null;
+const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${I.hat}Accessories<span class="cnt">${draft ? draft.acc.size : 0}</span></button>`;
 function canvasLive(){                       // can the canvas be moved around right now?
   if(!draft) return false;
   if(flow === 'tabs') return tab === 'layout';
   if(flow === 'menu') return step === 'layout';
+  if(isBtn()) return step !== 'picker';
   return true;
 }
 let customised = false;                      // has the draft layout been touched by hand?
@@ -200,7 +214,7 @@ function renderBoard(){
   board.className = 'board' + (live ? ' editing' : '');
   board.innerHTML = `<span class="heart">${I.heart}</span>` + (editing() && !live ? `<span class="editbadge">Preview</span>` : '') +
     idsOf(accIds()).map(id => L[id] ? pieceHtml(id, L[id]) : '').join('') +
-    (live ? `<div class="strip ${stripOpen?'':'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen?'style="display:none"':''}>${I.layers}</button>` + (stripOpen ? '' : `<div class="hint" id="hint"><span>Press and hold a piece to reorder</span></div>`) : '');
+    (live && flow === 'btn-corner' ? `<button class="cpill" data-act="openpicker">${I.hat}Accessories<span class="cnt">${draft.acc.size}</span></button>` : '') + (live ? `<div class="strip ${stripOpen?'':'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen?'style="display:none"':''}>${I.layers}</button>` + (stripOpen ? '' : `<div class="hint" id="hint"><span>Press and hold a piece to reorder</span></div>`) : '');
   if(live){ renderStrip(); syncStrip(); }
 }
 function patchBoard(){ const L = draft.layout; Object.keys(L).forEach(id => { const el = board.querySelector(`.pc[data-id="${id}"]`), t = L[id]; if(!el) return;
@@ -328,6 +342,17 @@ function render(){
         <button class="opt" data-act="pick-layout">${I.move}<div><b>Arrange layout</b><span>Move, resize and reorder the pieces</span></div></button>
         <button class="opt" data-act="pick-acc">${I.hat}<div><b>Accessories</b><span>Add or remove hats, shoes and more</span></div></button></div>`; }
     if(step === 'menu'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = ''; }
+  } else if(isBtn()){
+    const doneFoot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`;
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    else if(step === 'picker'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn" data-act="pickcancel">Cancel</button><button class="btn dark" data-act="pickdone">Done</button>`; }
+    else {
+      const help = `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>`;
+      if(flow === 'btn-corner'){ body = head + help + startChips(); foot = doneFoot; }
+      else if(flow === 'btn-foot'){ body = head + help + startChips(); foot = `<button class="btn" data-act="cancel">Cancel</button>${accBtn('btn mid')}<button class="btn dark" data-act="save">Save</button>`; }
+      else if(flow === 'btn-bar'){ body = head + `<div class="bar">${accBtn('barbtn')}</div>` + help + startChips(); foot = doneFoot; }
+      else { body = `<div class="hd"><span class="hdt">Editing outfit</span>${accBtn('barbtn small')}</div>` + head + help + startChips(); foot = doneFoot; }
+    }
   } else {   // canvas
     if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
     else { body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer. Tap an accessory below to add or remove it.</p><div class="tray">${accPicker(true)}</div>${startChips()}`;
@@ -368,6 +393,9 @@ document.addEventListener('click', ev => {
   else if(a === 'closemenu'){ step = 'view'; render(); }
   else if(a === 'pick-layout'){ startEdit('layout'); step = 'layout'; render(); }
   else if(a === 'pick-acc'){ startEdit('acc'); step = 'acc'; render(); }
+  else if(a === 'openpicker'){ pickSnap = {acc:new Set(draft.acc), layout:JSON.parse(JSON.stringify(draft.layout)), c:customised}; step = 'picker'; selId = null; render(); }
+  else if(a === 'pickdone'){ step = 'edit'; render(); }
+  else if(a === 'pickcancel'){ draft.acc = pickSnap.acc; draft.layout = pickSnap.layout; customised = pickSnap.c; step = 'edit'; render(); }
   else if(a === 'cancel') finish(false);
   else if(a === 'save') finish(true);
   else if(a === 'back') toast('Back to Faves');
@@ -375,6 +403,10 @@ document.addEventListener('click', ev => {
 const FLOWS = [
   {k:'tabs', n:'A · Tabs', note:'Edit opens the page in place. A switch under the picture flips between Layout and Accessories. Accessories you add appear on the picture straight away, and you can then arrange them.'},
   {k:'menu', n:'B · Menu', note:'Edit asks what you want to do: Arrange layout, or Accessories. Each opens its own screen, as accessories does today.'},
+  {k:'btn-corner', n:'D · Corner pill', note:'Edit makes the picture movable. A small "Accessories" pill floats in the top-left corner of the picture and opens today\'s accessories page. Cancel/Done there brings you back to the canvas.'},
+  {k:'btn-foot', n:'E · Footer middle', note:'The footer holds three buttons: Cancel, Accessories, Save. The accessories button sits in the thumb zone, between the two.'},
+  {k:'btn-bar', n:'F · Bar under canvas', note:'A full-width Accessories button sits right under the picture, above the layout tips. Easy to find, very thumb friendly.'},
+  {k:'btn-head', n:'G · Header row', note:'A header row above the picture says "Editing outfit" with an Accessories button on the right. Clear, but it is the highest spot on the screen, away from the thumb.'},
   {k:'canvas', n:'C · One canvas', note:'No modes. Edit makes the picture movable straight away, with the accessories in a tray underneath. Tap one to add or remove it.'}
 ];
 function paintFlows(){ $('flows').innerHTML = FLOWS.map(f=>`<button class="chip" data-flow="${f.k}" aria-pressed="${f.k===flow}">${f.n}</button>`).join(''); $('flowNote').textContent = FLOWS.find(f=>f.k===flow).note; }
