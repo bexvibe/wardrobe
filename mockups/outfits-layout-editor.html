@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <title>Edit an outfit's layout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,13 +22,10 @@
   .board{position:relative;width:100%;aspect-ratio:360/394;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:pan-y}
   .board.editing{touch-action:none;box-shadow:0 0 0 2px var(--brand)}
   .pc{position:absolute;aspect-ratio:1/1;pointer-events:none}
-  .editing .pc{pointer-events:auto;cursor:grab}
+  .editing .pc{cursor:grab}
   .pc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
-  .pc.sel{outline:1.5px dashed var(--brand);outline-offset:0}
-  .pc .hd{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;
-    display:none;place-items:center;box-shadow:var(--btn);cursor:nwse-resize;touch-action:none;z-index:50}
-  .pc.sel .hd{display:grid}
-  .pc .hd svg{width:14px;height:14px}
+  /* selected: the garment's own outline glows, no box around it */
+  .pc.sel img{filter:drop-shadow(0 0 1px var(--brand)) drop-shadow(0 0 2.5px var(--brand))}
   .heart{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;background:var(--surface);box-shadow:var(--btn);display:grid;place-items:center;color:#E58AA5;z-index:200;pointer-events:none}
   .heart svg{width:19px;height:19px}
   .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none;z-index:150}
@@ -42,9 +40,22 @@
   .tools{display:flex;gap:8px;margin-top:10px}
   .tools .btn{flex:1;padding:0 10px;font-size:13px;min-height:44px}
 
+  .lpill{position:absolute;left:8px;top:8px;z-index:300;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(247,245,241,.96);box-shadow:var(--btn)}
+  .lpill button{min-height:36px;padding:0 12px 0 9px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 12.5px var(--sans);display:flex;align-items:center;gap:5px;cursor:pointer}
+  .lpill button:active{background:var(--line)}
+  .lpill button[disabled]{opacity:.35}
+  .lpill svg{width:16px;height:16px}
+  .strip{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:300;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:14px;background:rgba(247,245,241,.96);box-shadow:var(--btn);touch-action:none}
+  .strip .cap{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);text-align:center;line-height:1}
+  .lt{width:40px;height:40px;border-radius:9px;background:var(--bg);border:2px solid transparent;display:grid;place-items:center;cursor:grab;position:relative}
+  .lt img{width:34px;height:34px;object-fit:contain;pointer-events:none}
+  .lt.sel{border-color:var(--brand);background:#fff}
+  .lt.drag{transform:scale(1.08);box-shadow:var(--btn);z-index:2}
+  .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:300;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;pointer-events:none;animation:fade 1.4s forwards}
+  @keyframes fade{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
   .gc{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer}
-  .gc .in{position:relative;width:100%;aspect-ratio:360/394}
+  .gc .in{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;border-radius:6px}
   .gc.cur{box-shadow:0 0 0 2px var(--ink)}
   .gc .tag{position:absolute;left:8px;top:8px;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brand);background:var(--surface);border-radius:999px;padding:1px 7px;z-index:5}
   .note{font-size:12.5px;color:var(--soft);margin-top:10px}
@@ -52,12 +63,12 @@
 
 <div class="wrap">
   <h1>Edit the layout</h1>
-  <p class="lead">Make a fave look the way you'd lay it out. Tap <b>Edit layout</b>, then drag a piece to move it, pinch to resize and twist to rotate. On a computer: drag, scroll to resize, or use the corner handle.</p>
+  <p class="lead">Make a fave look the way you'd lay it out. Tap <b>Edit layout</b>, then drag a piece to move it, pinch to resize and twist to rotate. On a computer: drag, and scroll to resize (hold Alt to rotate). Anything past the edge of the card is cut off.</p>
 
   <div class="chips" id="outfits"></div>
   <div class="board" id="board"></div>
   <div class="bar" id="bar"></div>
-  <div id="editTools"></div>
+  <div id="layerOpts" hidden><div class="lab">Bring forward / send back: pick one to try</div><div class="chips" id="lmodes"></div><p class="note" id="lnote" style="margin-top:0"></p></div>
 
   <div class="lab" id="startLab" hidden>Start from</div>
   <div class="chips" id="starts" hidden></div>
@@ -138,13 +149,12 @@ const layoutOf = o => (editing && o===OUT[cur] && work) || saved(o) || TEMPLATES
 const isCustom = o => !!saved(o);
 
 const HEART = `<span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg></span>`;
-const HANDLE = `<span class="hd" data-h="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a7 7 0 0 0 12 0M18 10a7 7 0 0 0-12 0"/><path d="M4 12h3M17 12h3"/></svg></span>`;
-function pieceHtml(p, L, withHandle){
+function pieceHtml(p, L){
   const t = L[p.id]; if(!t) return '';
-  return `<div class="pc ${withHandle && p.id===selId ? 'sel' : ''}" data-id="${p.id}" style="left:${t.x}%;top:${t.y}%;width:${t.s*100}%;z-index:${t.z};transform:translate(-50%,-50%) rotate(${t.r}deg)"><img src="${p.u}" alt="${p.n}">${withHandle ? HANDLE : ''}</div>`;
+  return `<div class="pc ${editing && p.id===selId ? 'sel' : ''}" data-id="${p.id}" style="left:${t.x}%;top:${t.y}%;width:${t.s*100}%;z-index:${t.z};transform:translate(-50%,-50%) rotate(${t.r}deg)"><img src="${p.u}" alt="${p.n}"></div>`;
 }
 const allPieces = o => o.ids.map(id => ({...items[id], id}));
-function cardInner(o, L, handles){ return allPieces(o).map(p => pieceHtml(p, L, handles)).join(''); }
+function cardInner(o, L){ return allPieces(o).map(p => pieceHtml(p, L)).join(''); }
 
 /* ---- rendering ------------------------------------------------------------ */
 const $ = id => document.getElementById(id);
@@ -152,18 +162,21 @@ function render(){
   const o = OUT[cur], L = layoutOf(o);
   $('outfits').innerHTML = OUT.map((x,i)=>`<button class="chip" aria-pressed="${i===cur}" data-i="${i}">${NAMES[i]}</button>`).join('');
   const b = $('board'); b.className = 'board' + (editing ? ' editing' : '');
-  b.innerHTML = HEART + cardInner(o, L, editing) + (editing && !selId ? `<div class="hint"><span>Drag a piece. Pinch to resize and twist.</span></div>` : '');
+  b.innerHTML = HEART + cardInner(o, L) + (editing ? overlays() : '');
+  if(editing) renderLayerUi();
   $('bar').innerHTML = editing
     ? `<button class="btn" id="cancel">Cancel</button><button class="btn ink" id="done">Save layout</button>`
     : `<button class="btn primary" id="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>Edit layout</button>` + (isCustom(o) ? `<button class="btn" id="reset">Reset</button>` : '');
-  $('editTools').innerHTML = editing ? `<div class="tools"><button class="btn" id="front" ${selId?'':'disabled'}>Bring forward</button><button class="btn" id="back" ${selId?'':'disabled'}>Send back</button></div>` : '';
+  $('layerOpts').hidden = !editing;
+  $('lmodes').innerHTML = LMODES.map(m=>`<button class="chip" data-lm="${m.k}" aria-pressed="${m.k===lmode}">${m.n}</button>`).join('');
+  $('lnote').textContent = (LMODES.find(m=>m.k===lmode)||{}).note;
   $('startLab').hidden = $('starts').hidden = !editing;
   $('starts').innerHTML = editing ? Object.keys(START_NAMES).map(k=>`<button class="chip" data-start="${k}" aria-pressed="false">${START_NAMES[k]}</button>`).join('') : '';
   renderGrid();
 }
 function renderGrid(){
   $('grid').innerHTML = [0,1,2,3,4].map(i => { const o = OUT[i];
-    return `<div class="gc ${i===cur?'cur':''}" data-g="${i}">${isCustom(o)?'<span class="tag">Custom</span>':''}<div class="in">${cardInner(o, layoutOf(o), false)}</div></div>`; }).join('');
+    return `<div class="gc ${i===cur?'cur':''}" data-g="${i}">${isCustom(o)?'<span class="tag">Custom</span>':''}<div class="in">${cardInner(o, layoutOf(o))}</div></div>`; }).join('');
 }
 function patchBoard(){      // keep gesture smooth: update styles only
   const o = OUT[cur], b = $('board');
@@ -171,59 +184,126 @@ function patchBoard(){      // keep gesture smooth: update styles only
     el.style.left = t.x+'%'; el.style.top = t.y+'%'; el.style.width = t.s*100+'%'; el.style.zIndex = t.z; el.style.transform = `translate(-50%,-50%) rotate(${t.r}deg)`; });
 }
 function select(id){ selId = id; document.querySelectorAll('#board .pc').forEach(el => el.classList.toggle('sel', el.dataset.id===id));
-  const h = document.querySelector('#board .hint'); if(h) h.remove();
-  ['front','back'].forEach(k => { const el = $(k); if(el) el.disabled = !id; }); }
+  const h = document.querySelector('#board .hint'); if(h && id) h.remove(); renderLayerUi(); }
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
-/* ---- gestures: one finger drags; two fingers resize and rotate; handle does both ---- */
+/* ---- layer order -------------------------------------------------------------
+   Three ways to bring a piece forward or send it back, all on the canvas. */
+const LMODES = [
+  {k:'pill',   n:'Buttons',    note:'Two buttons float in the corner of the canvas while a piece is selected: one step forward, one step back.'},
+  {k:'dbl',    n:'Double-tap', note:'Double-tap a piece to bring it to the front. Double-tap the piece that is already in front to send it to the back.'},
+  {k:'strip',  n:'Layer strip',note:'A strip down the side shows the pieces in stacking order, front at the top. Drag a piece up or down to change its layer, or tap one to select it.'}
+];
+let lmode = 'pill';
+const order = () => Object.keys(work).sort((a,b)=>work[a].z-work[b].z);            // back to front
+const setOrder = ids => ids.forEach((id,i)=>{ work[id].z = i+1; });
+function step(id, dir){ const o = order(), i = o.indexOf(id), j = clamp(i+dir, 0, o.length-1); o.splice(i,1); o.splice(j,0,id); setOrder(o); }
+function toast(msg){ const old = document.querySelector('#board .toast'); if(old) old.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; board.appendChild(t); setTimeout(()=>t.remove(), 1500); }
+const ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg>';
+const ICON_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13M6 13l6 6 6-6"/></svg>';
+function overlays(){
+  if(lmode === 'strip') return `<div class="strip" id="strip"></div>`;
+  if(lmode === 'pill') return `<div class="lpill" id="lpill"></div>`;
+  return `<div class="hint" id="dblhint"><span>Drag, pinch and twist. Double-tap to change layer.</span></div>`;
+}
+function renderLayerUi(){
+  if(!editing || !work) return;
+  const o = order();
+  const strip = $('strip'); if(strip){
+    strip.innerHTML = o.slice().reverse().map(id=>`<div class="lt ${id===selId?'sel':''}" data-id="${id}"><img src="${items[id].u}" alt=""></div>`).join('');
+  }
+  const pill = $('lpill'); if(pill){
+    const i = selId ? o.indexOf(selId) : -1;
+    pill.innerHTML = `<button data-z="1" ${selId && i<o.length-1 ? '' : 'disabled'}>${ICON_UP}Forward</button><button data-z="-1" ${selId && i>0 ? '' : 'disabled'}>${ICON_DN}Back</button>`;
+  }
+}
+
+/* ---- tapping the garment, not its invisible square ------------------------- */
+const alphaCache = new Map();
+function alphaAt(img, u, v){                       // u,v in 0..1 across the piece's square; object-fit: contain
+  let c = alphaCache.get(img.src);
+  if(!c){ const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(img,0,0); c = {x, w:cv.width, h:cv.height}; alphaCache.set(img.src, c); }
+  const k = Math.min(1/c.w, 1/c.h), iw = c.w*k, ih = c.h*k, px = (u - (1-iw)/2)/iw, py = (v - (1-ih)/2)/ih;
+  if(px<0||px>1||py<0||py>1) return 0;
+  try{ return c.x.getImageData(Math.min(c.w-1,px*c.w|0), Math.min(c.h-1,py*c.h|0), 1, 1).data[3]; }catch(e){ return 255; }
+}
+function hit(cx, cy){
+  const els = [...board.querySelectorAll('.pc')].sort((a,b)=>work[b.dataset.id].z-work[a.dataset.id].z);
+  for(const el of els){
+    const b = el.getBoundingClientRect(), mx = b.left+b.width/2, my = b.top+b.height/2, r = -work[el.dataset.id].r*Math.PI/180, side = el.offsetWidth;
+    const dx = cx-mx, dy = cy-my, lx = dx*Math.cos(r)-dy*Math.sin(r), ly = dx*Math.sin(r)+dy*Math.cos(r), u = lx/side+.5, v = ly/side+.5;
+    if(u<0||u>1||v<0||v>1) continue;
+    const img = el.querySelector('img'); if(!img.complete) continue;
+    if(alphaAt(img,u,v) > 24) return el.dataset.id;
+  }
+  return null;
+}
+
+/* ---- gestures: one finger drags; two fingers resize and rotate ----------- */
 const board = $('board'), ptrs = new Map();
-let g = null;    // {mode, id, start layout, anchors}
-function topZ(){ return Math.max(...Object.values(work).map(t=>t.z)); }
+let g = null, lastTap = null;
 function begin(){
   if(!selId || !work[selId]){ g = null; return; }
-  const t = work[selId], pts = [...ptrs.values()];
-  g = { id: selId, t0: {...t}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})) };
+  const pts = [...ptrs.values()];
+  g = { id: selId, t0: {...work[selId]}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})), moved: false };
   if(pts.length >= 2){ const [a,b] = pts; g.d0 = Math.hypot(b.x-a.x,b.y-a.y) || 1; g.a0 = Math.atan2(b.y-a.y,b.x-a.x); g.m0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
 }
 board.addEventListener('pointerdown', e => {
   if(!editing) return;
-  const rect = board.getBoundingClientRect(), hd = e.target.closest('.hd'), pcEl = e.target.closest('.pc');
-  if(hd){ e.preventDefault(); board.setPointerCapture(e.pointerId);
-    const el = hd.parentElement, c = el.getBoundingClientRect(), cx = c.left + c.width/2, cy = c.top + c.height/2;
-    g = { mode:'handle', id: el.dataset.id, t0:{...work[el.dataset.id]}, cx, cy, d0: Math.hypot(e.clientX-cx,e.clientY-cy)||1, a0: Math.atan2(e.clientY-cy,e.clientX-cx) };
-    ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); return; }
-  if(pcEl){
+  if(e.target.closest('.lpill')) return;                                   // its buttons handle themselves
+  const lt = e.target.closest('.lt');
+  if(lt){                                                                   // layer strip: select, then drag to reorder
+    e.preventDefault(); board.setPointerCapture(e.pointerId); select(lt.dataset.id);
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); g = {mode:'strip', id: lt.dataset.id}; lt.classList.add('drag'); return; }
+  if(e.target.closest('.strip')) return;
+  if(ptrs.size === 0){
+    const id = hit(e.clientX, e.clientY);
+    if(!id){ if(selId){ select(null); } return; }
     e.preventDefault(); board.setPointerCapture(e.pointerId);
-    if(ptrs.size === 0 || pcEl.dataset.id !== selId){ if(ptrs.size === 0) { select(pcEl.dataset.id); } }
-    ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
-    if(ptrs.size === 1){ const t = work[selId]; if(t.z < topZ()){ t.z = topZ()+1; patchBoard(); } }
-    begin();
-  } else if(selId && ptrs.size === 1){            // a second finger anywhere joins the pinch
+    if(id !== selId) select(id);
+    ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin(); g.down = {t: performance.now(), x:e.clientX, y:e.clientY, id};
+  } else if(selId && ptrs.size === 1){                                      // a second finger anywhere joins the pinch
     e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin();
-  } else if(!ptrs.size){ select(null); render(); }
+  }
 });
 board.addEventListener('pointermove', e => {
   if(!editing || !ptrs.has(e.pointerId) || !g) return;
   ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
-  const rect = board.getBoundingClientRect(), t = work[g.id];
-  if(g.mode === 'handle'){
-    const d = Math.hypot(e.clientX-g.cx,e.clientY-g.cy), a = Math.atan2(e.clientY-g.cy,e.clientX-g.cx);
-    t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (a-g.a0)*180/Math.PI)*10)/10;
-  } else {
-    const pts = [...ptrs.values()];
-    if(pts.length === 1 && g.n === 1){
-      t.x = clamp(g.t0.x + (pts[0].x-g.p0[0].x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (pts[0].y-g.p0[0].y)/rect.height*100, 0, 100);
-    } else if(pts.length >= 2 && g.n >= 2){
-      const [a,b] = pts, d = Math.hypot(b.x-a.x,b.y-a.y), ang = Math.atan2(b.y-a.y,b.x-a.x), m = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-      t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (ang-g.a0)*180/Math.PI)*10)/10;
-      t.x = clamp(g.t0.x + (m.x-g.m0.x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (m.y-g.m0.y)/rect.height*100, 0, 100);
-    }
+  if(g.mode === 'strip'){
+    const strip = $('strip'); if(!strip) return;
+    const items_ = [...strip.querySelectorAll('.lt')], first = items_[0].getBoundingClientRect(), slot = first.height + 4;
+    const idx = clamp(Math.floor((e.clientY - first.top)/slot), 0, items_.length-1), o = order().reverse();   // front first
+    const cur_ = o.indexOf(g.id); if(idx !== cur_){ o.splice(cur_,1); o.splice(idx,0,g.id); setOrder(o.reverse()); renderLayerUi(); strip.querySelector(`.lt[data-id="${g.id}"]`).classList.add('drag'); patchBoard(); renderGridLive(); }
+    return;
+  }
+  const rect = board.getBoundingClientRect(), t = work[g.id], pts = [...ptrs.values()];
+  if(pts.length === 1 && g.n === 1){
+    const dx = pts[0].x-g.p0[0].x, dy = pts[0].y-g.p0[0].y; if(Math.hypot(dx,dy) > 6) g.moved = true;
+    t.x = clamp(g.t0.x + dx/rect.width*100, 0, 100); t.y = clamp(g.t0.y + dy/rect.height*100, 0, 100);
+  } else if(pts.length >= 2 && g.n >= 2){
+    g.moved = true;
+    const [a,b] = pts, d = Math.hypot(b.x-a.x,b.y-a.y), ang = Math.atan2(b.y-a.y,b.x-a.x), m = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (ang-g.a0)*180/Math.PI)*10)/10;
+    t.x = clamp(g.t0.x + (m.x-g.m0.x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (m.y-g.m0.y)/rect.height*100, 0, 100);
   }
   patchBoard(); renderGridLive();
 });
-function up(e){ if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
-  if(g && g.mode==='handle'){ g = null; return; }
-  if(ptrs.size) begin(); else g = null; }
+function up(e){
+  if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  const was = g; document.querySelectorAll('.lt.drag').forEach(x=>x.classList.remove('drag'));
+  if(was && was.mode === 'strip'){ g = null; return; }
+  // a quick tap that did not move: second one on the same piece is a double-tap
+  if(was && was.down && !was.moved && performance.now()-was.down.t < 300 && !ptrs.size && lmode === 'dbl'){
+    if(lastTap && lastTap.id === was.down.id && performance.now()-lastTap.t < 380){
+      const o = order(), onTop = o[o.length-1] === was.down.id;
+      if(onTop){ o.splice(o.indexOf(was.down.id),1); o.unshift(was.down.id); toast('Sent to back'); } else { o.splice(o.indexOf(was.down.id),1); o.push(was.down.id); toast('Brought to front'); }
+      setOrder(o); patchBoard(); renderGridLive(); lastTap = null;
+      const h = $('dblhint'); if(h) h.remove();
+    } else lastTap = {id: was.down.id, t: performance.now()};
+  }
+  if(ptrs.size) begin(); else g = null;
+}
 board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
 board.addEventListener('wheel', e => {            // computer: scroll to resize, alt-scroll to rotate
   if(!editing || !selId) return; e.preventDefault(); const t = work[selId];
@@ -243,9 +323,9 @@ document.addEventListener('click', e => {
   else if(t.id === 'done'){ mem[key(o)] = work; store.set(key(o), work); editing = false; work = null; selId = null; render(); }
   else if(t.id === 'reset'){ delete mem[key(o)]; store.set(key(o), null); render(); }
   else if(t.dataset.start){ work = TEMPLATES[t.dataset.start](o); selId = null; render(); }
-  else if(t.id === 'front' && selId){ work[selId].z = topZ()+1; patchBoard(); }
-  else if(t.id === 'back' && selId){ const m = Math.min(...Object.values(work).map(x=>x.z)); work[selId].z = m-1; patchBoard(); }
+  else if(t.dataset.z && selId){ step(selId, +t.dataset.z); patchBoard(); renderLayerUi(); renderGridLive(); }
+  else if(t.dataset.lm){ lmode = t.dataset.lm; render(); }
 });
 render();
-window.__test = { get work(){ return work; }, get selId(){ return selId; } };
+window.__test = { get lastTap(){ return lastTap; }, get g(){ return g; }, order:()=>work?order():null, setLmode:m=>{lmode=m; render();}, get work(){ return work; }, get selId(){ return selId; } };
 </script>
