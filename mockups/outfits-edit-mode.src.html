@@ -1,0 +1,383 @@
+<meta charset="utf-8">
+<title>Outfit page: one Edit button</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#EFEDE9;--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--brand:#756694;
+    --btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.09);--serif:'Fraunces',Georgia,serif;--sans:'Work Sans',system-ui,sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);padding:18px 12px 40px;-webkit-user-select:none;user-select:none}
+  .wrap{max-width:430px;margin:0 auto}
+  h1{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 4px}
+  .lead{color:var(--soft);font-size:13.5px;margin:0 0 12px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--line);color:var(--soft);font:600 13px var(--sans);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .note{font-size:12.5px;color:var(--soft);margin:2px 0 12px}
+
+  /* a phone-sized screen holding the outfit page */
+  .screen{position:relative;width:100%;max-width:390px;height:760px;margin:0 auto;background:var(--page);border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px #1b1b1d,0 12px 34px rgba(0,0,0,.22)}
+  .page{position:absolute;inset:0;overflow-y:auto;padding:16px 12px 120px;scrollbar-width:none}
+  .page::-webkit-scrollbar{display:none}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .flat{position:relative;margin-bottom:10px}
+  .title{font-family:var(--serif);font-size:22px;margin:2px 4px 10px}
+
+  /* the canvas */
+  .board{position:relative;width:100%;aspect-ratio:360/394;background:var(--surface);border-radius:8px;overflow:hidden;touch-action:pan-y;-webkit-touch-callout:none}
+  .board.editing{touch-action:none}
+  .pc{position:absolute;aspect-ratio:1/1;pointer-events:none}
+  .pc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+  .reordering .pc:not(.lift){opacity:.4;transition:opacity .15s}
+  .pc.lift img{transform:scale(1.06);transition:transform .15s}
+  .heart{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;background:var(--surface);box-shadow:var(--btn);display:grid;place-items:center;color:#E58AA5;z-index:200;pointer-events:none}
+  .heart svg{width:20px;height:20px}
+  .editbadge{position:absolute;left:8px;top:8px;z-index:200;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);background:var(--surface);border-radius:999px;padding:3px 9px;box-shadow:var(--btn);pointer-events:none}
+  .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none;z-index:150}
+  .hint span{background:rgba(247,245,241,.94);border-radius:999px;padding:4px 12px}
+  .strip{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:300;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:14px;background:rgba(247,245,241,.96);box-shadow:var(--btn);touch-action:none;transition:transform .2s cubic-bezier(.32,.72,0,1),opacity .2s}
+  .strip.collapsed{transform:translate(-130%,-50%);opacity:0;pointer-events:none}
+  .lclose{height:22px;border:0;border-radius:8px;background:transparent;color:var(--soft);font:600 20px/1 var(--sans);cursor:pointer;padding:0 0 3px}
+  .ltab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:300;width:26px;height:64px;border:0;border-radius:0 14px 14px 0;background:rgba(247,245,241,.96);color:var(--ink);box-shadow:var(--btn);display:grid;place-items:center;cursor:pointer;padding:0}
+  .ltab svg{width:18px;height:18px}
+  .lt{width:40px;height:40px;border-radius:9px;background:var(--page);border:2px solid transparent;display:grid;place-items:center;cursor:grab}
+  .lt img{width:34px;height:34px;object-fit:contain;pointer-events:none}
+  .lt.sel{border-color:var(--ink);background:#fff}
+  .lt.drag{transform:scale(1.08);box-shadow:var(--btn)}
+  .rcap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:300;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;pointer-events:none;white-space:nowrap}
+
+  /* piece list, as on the page today */
+  .list{margin-top:4px}
+  .row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row img{width:52px;height:52px;object-fit:contain;border-radius:6px;background:var(--page);flex:none}
+  .row .nm{font-weight:500;font-size:14px;flex:1}
+  .row .go{color:var(--soft);font-size:20px;padding:0 4px}
+
+  /* edit-mode controls */
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--page);border-radius:999px;padding:4px;margin:2px 0 10px}
+  .seg button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:600 14px var(--sans);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .help{font-size:12.5px;color:var(--soft);margin:0 4px 8px}
+  .sm{display:flex;gap:6px;align-items:center;margin:0 0 4px;overflow-x:auto;scrollbar-width:none}
+  .sm::-webkit-scrollbar{display:none}
+  .sm .lab{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);flex:none;margin-right:2px}
+  .sm .chip{min-height:34px;padding:0 12px;font-size:12.5px}
+  .tabs{display:flex;gap:6px;margin:4px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{position:relative;aspect-ratio:1;border-radius:9px;border:1px solid var(--line);background:var(--page);display:grid;place-items:center;cursor:pointer;padding:0}
+  .tile img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+  .tile.on{border:2px solid var(--ink)}
+  .tile .ck{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;display:none;place-items:center}
+  .tile.on .ck{display:grid}
+  .tile .ck svg{width:11px;height:11px}
+  .tray{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  .tray .scroll{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  .tray .scroll::-webkit-scrollbar{display:none}
+  .tray .tile{flex:none;width:68px}
+
+  /* floating footer, like the page bar */
+  .foot{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 18px;display:flex;gap:10px;justify-content:space-between;background:linear-gradient(to top,var(--page) 55%,rgba(227,224,219,0));pointer-events:none;z-index:20}
+  .foot .btn{pointer-events:auto;min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 15px var(--sans);display:flex;align-items:center;gap:7px;cursor:pointer}
+  .foot .btn.dark{background:var(--ink);color:#fff}
+  .foot .btn svg{width:18px;height:18px}
+  .foot .btn[disabled]{opacity:.4}
+
+  /* option B: the Edit menu, as a sheet */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--page);border-radius:20px 20px 0 0;padding:8px 14px 22px;transform:translateY(100%);transition:transform .25s cubic-bezier(.32,.72,0,1);box-shadow:0 -10px 34px rgba(0,0,0,.18)}
+  .sheet.open{transform:none}
+  .sheet .grip{width:38px;height:4px;border-radius:999px;background:var(--line);margin:4px auto 12px}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+  .opt b{display:block;font-size:15px}
+  .opt span{display:block;font-size:12.5px;color:var(--soft)}
+  .opt svg{width:24px;height:24px;flex:none}
+  .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;pointer-events:none;animation:fade 1.6s forwards}
+  @keyframes fade{0%{opacity:0;transform:translate(-50%,-6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
+</style>
+
+<div class="wrap">
+  <h1>One Edit button</h1>
+  <p class="lead">On the outfit page, <b>Edit accessories</b> becomes <b>Edit</b>. Three ways it could work. Pick one, then tap <b>Edit</b> in the phone.</p>
+  <div class="chips" id="flows"></div>
+  <p class="note" id="flowNote"></p>
+  <div class="screen" id="screen"></div>
+</div>
+
+<script>
+const D = /*PHOTOS*/;
+const items = D.items, CORE = D.core, ACC = D.acc;
+const ROLE = {Jackets:'outer',Jumpers:'mid',Knitwear:'mid',Tops:'top',Shirts:'top',Pants:'bottom',Jeans:'bottom',Shorts:'bottom',Skirts:'bottom',Dresses:'dress',Hats:'hat',Shoes:'shoes',Accessories:'acc'};
+function parts(ids){
+  const ps = ids.map(id => ({...items[id], id, role: ROLE[items[id].c] || 'acc'}));
+  const take = r => { const i = ps.findIndex(p => p.role === r); return i < 0 ? null : ps.splice(i,1)[0]; };
+  const top = take('top'), dress = take('dress'), bottom = take('bottom') || dress, hat = take('hat');
+  const layers = ps.filter(p => p.role==='outer' || p.role==='mid').sort((a,b)=>a.role==='outer'?-1:1);
+  return {top, bottom, dress: !!dress, hat, layers, feet: ps.filter(p => !layers.includes(p))};
+}
+const W = 360, H = 394;
+const fromRect = (r, z) => ({x: r.x + r.w/2, y: r.y + r.h/2, s: Math.min(r.w/100, r.h/100*H/W), r: r.rot||0, z});
+const T = {
+  stacked(ids){
+    const {top,bottom,dress,hat,layers,feet} = parts(ids), rows = [];
+    if(hat) rows.push({ps:[hat], h:13}); if(layers.length) rows.push({ps:layers, h:21}); if(top) rows.push({ps:[top], h:23});
+    rows.push({ps:[bottom], h: dress ? 52 : 30}); if(feet.length) rows.push({ps:feet, h:14});
+    const k = 96 / rows.reduce((a,r)=>a+r.h,0); let y = 2, out = {};
+    rows.forEach(row => { const h = row.h*k, w = Math.min(100/row.ps.length, row.ps.length>1 ? 36 : 56);
+      row.ps.forEach((p,i)=>{ const cx = row.ps.length===1 ? 50 : 50 + (i-(row.ps.length-1)/2)*(w+2); out[p.id] = fromRect({x:cx-w/2,y,w,h}, 1); }); y += h; });
+    return out; },
+  shelf(ids){
+    const {top,bottom,dress,hat,layers,feet} = parts(ids), side = [hat,...layers,...feet].filter(Boolean), bw = side.length ? 62 : 100, out = {};
+    if(dress) out[bottom.id] = fromRect({x:4,y:3,w:bw-8,h:94}, 1);
+    else { out[top.id] = fromRect({x:2,y:2,w:bw-4,h:50}, 2); out[bottom.id] = fromRect({x:6,y:44,w:bw-12,h:54}, 1); }
+    const n = side.length, y0 = 13, avail = 98-y0, gap = 2, h = Math.min(29,(avail-gap*(n-1))/n), st = y0 + (avail-(h*n+gap*(n-1)))/2;
+    side.forEach((p,i)=>{ out[p.id] = fromRect({x:bw+1.5,y:st+i*(h+gap),w:100-bw-3,h}, 1); }); return out; },
+  flat(ids){
+    const {top,bottom,dress,hat,layers,feet} = parts(ids), y0 = hat ? 13 : 3, out = {};
+    if(hat) out[hat.id] = fromRect({x:37,y:0,w:26,h:20,rot:3}, 5);
+    if(dress){ out[bottom.id] = fromRect({x:20,y:y0-2,w:60,h:100-y0}, 2);
+      layers.forEach((p,i)=>{ out[p.id] = fromRect(i===0 ? {x:58,y:y0+2,w:42,h:42,rot:5} : {x:0,y:y0+4,w:42,h:38,rot:-5}, 1); }); }
+    else { const l = layers.length, tx = l===1 ? 4 : 22, tw = l===1 ? 54 : 56;
+      if(l===1) out[layers[0].id] = fromRect({x:40,y:y0,w:58,h:48,rot:4}, 1);
+      if(l>=2){ out[layers[0].id] = fromRect({x:0,y:y0+1,w:44,h:42,rot:-5}, 1); out[layers[1].id] = fromRect({x:56,y:y0+1,w:44,h:42,rot:5}, 1); }
+      if(top) out[top.id] = fromRect({x:tx,y:y0,w:tw,h:44,rot:-2}, 3);
+      out[bottom.id] = fromRect({x:28,y:y0+30,w:46,h:100-(y0+30)-1,rot:1}, 2); }
+    feet.forEach((p,i)=>{ out[p.id] = fromRect(i===0 ? {x:1,y:70,w:32,h:28,rot:-4} : i===1 ? {x:68,y:72,w:30,h:26,rot:4} : {x:68,y:50,w:28,h:22,rot:3}, 4); });
+    return out; }
+};
+
+/* ---- state: what is saved, and a draft while editing ------------------------ */
+let flow = 'tabs';                           // tabs | menu | canvas
+let saved = { acc: new Set(D.on), layout: null };      // layout null = automatic
+let draft = null;                            // {acc:Set, layout:{}} while editing
+let step = 'view';                           // view | menu | layout | acc   (menu flow) ; view | edit (others)
+let tab = 'layout';                          // tabs flow
+let accTab = 'Hats';
+const idsOf = (acc) => [...CORE, ...acc];
+const baseLayout = acc => T.flat(idsOf(acc));
+function currentLayout(){                    // what the canvas shows
+  if(draft) return draft.layout;
+  const ids = idsOf(saved.acc);
+  return saved.layout ? withDefaults(saved.layout, ids) : baseLayout(saved.acc);
+}
+function withDefaults(layout, ids){          // keep placed pieces; give newcomers their usual spot; drop removed ones
+  const out = {}, def = T.flat(ids); let top = Math.max(0, ...Object.values(layout).map(t=>t.z));
+  ids.forEach(id => { out[id] = layout[id] ? layout[id] : {...def[id], z: ++top}; });
+  return out;
+}
+const accIds = () => (draft ? draft.acc : saved.acc);
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const editing = () => !!draft;
+function canvasLive(){                       // can the canvas be moved around right now?
+  if(!draft) return false;
+  if(flow === 'tabs') return tab === 'layout';
+  if(flow === 'menu') return step === 'layout';
+  return true;
+}
+let customised = false;                      // has the draft layout been touched by hand?
+
+/* ---- icons -------------------------------------------------------------------- */
+const I = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg>',
+  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>',
+  hat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14c0-5 3-8 7-8s7 3 7 8M2 17c0-2 4-3 10-3s10 1 10 3-4 3-10 3-10-1-10-3z"/></svg>',
+  ck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'
+};
+
+/* ---- layout editing engine (the one from the layout editor) ------------------------- */
+const board = document.createElement('div'); board.id = 'board'; board.className = 'board';
+function pieceHtml(id, t){ return `<div class="pc" data-id="${id}" style="left:${t.x}%;top:${t.y}%;width:${t.s*100}%;z-index:${t.z};transform:translate(-50%,-50%) rotate(${t.r}deg)"><img src="${items[id].u}" alt="${items[id].n}"></div>`; }
+let stripOpen = false, stripHold = false, holdId = null, holdTok = 0, selId = null, lastId = null;
+function renderBoard(){
+  const L = currentLayout(), live = canvasLive();
+  board.className = 'board' + (live ? ' editing' : '');
+  board.innerHTML = `<span class="heart">${I.heart}</span>` + (editing() && !live ? `<span class="editbadge">Preview</span>` : '') +
+    idsOf(accIds()).map(id => L[id] ? pieceHtml(id, L[id]) : '').join('') +
+    (live ? `<div class="strip ${stripOpen?'':'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen?'style="display:none"':''}>${I.layers}</button>` + (stripOpen ? '' : `<div class="hint" id="hint"><span>Press and hold a piece to reorder</span></div>`) : '');
+  if(live){ renderStrip(); syncStrip(); }
+}
+function patchBoard(){ const L = draft.layout; Object.keys(L).forEach(id => { const el = board.querySelector(`.pc[data-id="${id}"]`), t = L[id]; if(!el) return;
+  el.style.left = t.x+'%'; el.style.top = t.y+'%'; el.style.width = t.s*100+'%'; el.style.zIndex = t.z; el.style.transform = `translate(-50%,-50%) rotate(${t.r}deg)`; }); }
+const order = () => Object.keys(draft.layout).sort((a,b)=>draft.layout[a].z-draft.layout[b].z);
+const setOrder = ids => ids.forEach((id,i)=>{ draft.layout[id].z = i+1; });
+function renderStrip(){ const s = $('strip'); if(!s) return;
+  s.innerHTML = `<button class="lclose" data-tab="1" aria-label="Close layers">‹</button>` + order().slice().reverse().map(id=>`<div class="lt ${id===selId?'sel':''} ${id===holdId?'drag':''}" data-id="${id}"><img src="${items[id].u}" alt=""></div>`).join(''); }
+function syncStrip(){ const s = $('strip'), t = $('ltab'); if(!s) return; const open = stripOpen || stripHold; s.classList.toggle('collapsed', !open); if(t) t.style.display = open ? 'none' : ''; }
+function select(id){ selId = id; if(id) lastId = id; const h = $('hint'); if(h && id) h.remove(); renderStrip(); }
+const touched = () => { customised = true; };
+
+const alphaCache = new Map();
+function alphaAt(img, u, v){
+  let c = alphaCache.get(img.src);
+  if(!c){ const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight; const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(img,0,0); c = {x, w:cv.width, h:cv.height}; alphaCache.set(img.src, c); }
+  const k = Math.min(1/c.w, 1/c.h), iw = c.w*k, ih = c.h*k, px = (u - (1-iw)/2)/iw, py = (v - (1-ih)/2)/ih;
+  if(px<0||px>1||py<0||py>1) return 0;
+  try{ return c.x.getImageData(Math.min(c.w-1,px*c.w|0), Math.min(c.h-1,py*c.h|0), 1, 1).data[3]; }catch(e){ return 255; }
+}
+const REACH = [12,24,34], ANGLES = [0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4);
+function opaqueAt(el, cx, cy){
+  const id = el.dataset.id, b = el.getBoundingClientRect(), mx = b.left+b.width/2, my = b.top+b.height/2, r = -draft.layout[id].r*Math.PI/180, side = el.offsetWidth;
+  const dx = cx-mx, dy = cy-my, lx = dx*Math.cos(r)-dy*Math.sin(r), ly = dx*Math.sin(r)+dy*Math.cos(r), u = lx/side+.5, v = ly/side+.5;
+  if(u<0||u>1||v<0||v>1) return false; const img = el.querySelector('img'); if(!img.complete) return false; return alphaAt(img,u,v) > 24;
+}
+function hit(cx, cy){
+  const els = [...board.querySelectorAll('.pc')].sort((a,b)=>draft.layout[b.dataset.id].z-draft.layout[a.dataset.id].z);
+  for(const el of els) if(opaqueAt(el,cx,cy)) return el.dataset.id;
+  for(const rad of REACH) for(const el of els) for(const a of ANGLES) if(opaqueAt(el, cx+Math.cos(a)*rad, cy+Math.sin(a)*rad)) return el.dataset.id;
+  return null;
+}
+const HOLD_MS = 380, STEP_PX = 44;
+const buzz = ms => { try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
+const ptrs = new Map(); let g = null;
+function startReorder(gg){
+  const o = order(); gg.reorder = { startY: ptrs.values().next().value.y, startRank: o.indexOf(gg.id) };
+  board.classList.add('reordering'); const el = board.querySelector(`.pc[data-id="${gg.id}"]`); if(el) el.classList.add('lift');
+  holdTok++; stripHold = true; holdId = gg.id; syncStrip(); renderStrip();
+  const cap = document.createElement('div'); cap.className = 'rcap'; cap.id = 'rcap'; cap.textContent = 'Slide up or down'; board.appendChild(cap);
+  const h = $('hint'); if(h) h.remove(); buzz(18);
+}
+function endReorder(){ board.classList.remove('reordering'); board.querySelectorAll('.pc.lift').forEach(e=>e.classList.remove('lift')); const c = $('rcap'); if(c) c.remove();
+  holdId = null; renderStrip(); const tok = ++holdTok; setTimeout(()=>{ if(tok === holdTok){ stripHold = false; syncStrip(); } }, 500); }
+function moveReorder(gg, y){
+  const o = order(), n = o.length, steps = Math.round((gg.reorder.startY - y)/STEP_PX), target = clamp(gg.reorder.startRank + steps, 0, n-1), cur = o.indexOf(gg.id);
+  if(target === cur) return; o.splice(cur,1); o.splice(target,0,gg.id); setOrder(o); touched(); buzz(8); renderStrip();
+  const cap = $('rcap'); if(cap) cap.textContent = target === n-1 ? 'In front' : target === 0 ? 'At the back' : 'Layer ' + (target+1) + ' of ' + n; patchBoard();
+}
+function begin(){
+  if(g && g.timer){ clearTimeout(g.timer); g.timer = 0; } if(board.classList.contains('reordering')) endReorder();
+  const target = selId || lastId; if(!target || !draft.layout[target]){ g = null; return; } if(!selId) select(target);
+  const pts = [...ptrs.values()]; g = { id: target, t0: {...draft.layout[target]}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})), moved: false };
+  if(pts.length >= 2){ const [a,b] = pts; g.d0 = Math.hypot(b.x-a.x,b.y-a.y) || 1; g.a0 = Math.atan2(b.y-a.y,b.x-a.x); g.m0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+}
+board.addEventListener('contextmenu', e => { if(canvasLive()) e.preventDefault(); });
+board.addEventListener('pointerdown', e => {
+  if(!canvasLive()) return;
+  if(e.target.closest('.ltab, .lclose')) return;
+  const lt = e.target.closest('.lt');
+  if(lt){ e.preventDefault(); board.setPointerCapture(e.pointerId); select(lt.dataset.id); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); g = {mode:'strip', id: lt.dataset.id}; lt.classList.add('drag'); return; }
+  if(e.target.closest('.strip')) return;
+  if(ptrs.size === 0){
+    const id = hit(e.clientX, e.clientY);
+    if(!id){ e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); g = { empty:true, moved:false, down:{t:performance.now(),x:e.clientX,y:e.clientY} }; return; }
+    e.preventDefault(); board.setPointerCapture(e.pointerId); if(id !== selId) select(id);
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); begin(); g.down = {t:performance.now(),x:e.clientX,y:e.clientY,id};
+    const mine = g; mine.timer = setTimeout(()=>{ if(g === mine && ptrs.size === 1 && !mine.moved) startReorder(mine); }, HOLD_MS);
+  } else if((selId || lastId) && ptrs.size === 1){ e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); begin(); }
+});
+board.addEventListener('pointermove', e => {
+  if(!canvasLive() || !ptrs.has(e.pointerId) || !g) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(g.empty){ if(Math.hypot(e.clientX-g.down.x, e.clientY-g.down.y) > 6) g.moved = true; return; }
+  if(g.mode === 'strip'){
+    const strip = $('strip'); if(!strip) return; const its = [...strip.querySelectorAll('.lt')], first = its[0].getBoundingClientRect(), slot = first.height + 4;
+    const idx = clamp(Math.floor((e.clientY - first.top)/slot), 0, its.length-1), o = order().reverse(), cur = o.indexOf(g.id);
+    if(idx !== cur){ o.splice(cur,1); o.splice(idx,0,g.id); setOrder(o.reverse()); touched(); renderStrip(); strip.querySelector(`.lt[data-id="${g.id}"]`).classList.add('drag'); patchBoard(); }
+    return; }
+  if(g.reorder){ moveReorder(g, e.clientY); return; }
+  const rect = board.getBoundingClientRect(), t = draft.layout[g.id], pts = [...ptrs.values()];
+  if(pts.length === 1 && g.n === 1){ const dx = pts[0].x-g.p0[0].x, dy = pts[0].y-g.p0[0].y;
+    if(Math.hypot(dx,dy) > 6){ g.moved = true; if(g.timer){ clearTimeout(g.timer); g.timer = 0; } }
+    t.x = clamp(g.t0.x + dx/rect.width*100, 0, 100); t.y = clamp(g.t0.y + dy/rect.height*100, 0, 100); touched();
+  } else if(pts.length >= 2 && g.n >= 2){ g.moved = true;
+    const [a,b] = pts, d = Math.hypot(b.x-a.x,b.y-a.y), ang = Math.atan2(b.y-a.y,b.x-a.x), m = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (ang-g.a0)*180/Math.PI)*10)/10;
+    t.x = clamp(g.t0.x + (m.x-g.m0.x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (m.y-g.m0.y)/rect.height*100, 0, 100); touched(); }
+  patchBoard();
+});
+function up(e){
+  if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  const was = g; if(was && was.timer){ clearTimeout(was.timer); was.timer = 0; } if(was && was.reorder) endReorder();
+  board.querySelectorAll('.lt.drag').forEach(x=>{ if(x.dataset.id !== holdId) x.classList.remove('drag'); });
+  if(was && was.mode === 'strip'){ g = null; renderStrip(); return; }
+  if(was && was.empty){ g = null; if(!was.moved && !ptrs.size && performance.now()-was.down.t < 400 && selId) select(null); return; }
+  if(ptrs.size) begin(); else g = null;
+}
+board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
+board.addEventListener('wheel', e => { if(!canvasLive() || !(selId||lastId)) return; e.preventDefault(); const t = draft.layout[selId||lastId];
+  if(e.altKey) t.r += e.deltaY*.15; else t.s = clamp(t.s*Math.exp(-e.deltaY*.0015), .1, 1); touched(); patchBoard(); }, {passive:false});
+
+/* ---- the page ----------------------------------------------------------------------- */
+const pieceRows = () => idsOf(accIds()).map(id => `<div class="row"><img src="${items[id].u}" alt=""><div class="nm">${items[id].n}</div><span class="go">›</span></div>`).join('');
+function accPicker(compact){
+  const cats = Object.keys(ACC).filter(k => ACC[k].length);
+  const tiles = ACC[accTab].map(id => `<button class="tile ${accIds().has(id)?'on':''}" data-acc="${id}" aria-label="${items[id].n}"><img src="${items[id].u}" alt=""><span class="ck">${I.ck}</span></button>`).join('');
+  return `<div class="tabs">${cats.map(c=>`<button class="chip" data-acctab="${c}" aria-pressed="${c===accTab}">${c}</button>`).join('')}</div>` + (compact ? `<div class="scroll">${tiles}</div>` : `<div class="grid">${tiles}</div>`);
+}
+const startChips = () => `<div class="sm"><span class="lab">Start from</span>${['stacked','shelf','flat'].map(k=>`<button class="chip" data-start="${k}" aria-pressed="false">${{stacked:'Stacked',shelf:'Shelf',flat:'Flat-lay'}[k]}</button>`).join('')}</div>`;
+
+function render(){
+  const e = editing(), scr = $('screen');
+  let body = '', foot = '', sheet = '';
+  const head = `<div class="flat"><div id="slot"></div></div>`;
+  if(flow === 'tabs'){
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    else { body = head + `<div class="seg"><button data-tab2="layout" aria-pressed="${tab==='layout'}">Layout</button><button data-tab2="acc" aria-pressed="${tab==='acc'}">Accessories</button></div>` +
+        (tab === 'layout' ? `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}` : accPicker(false));
+      foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+  } else if(flow === 'menu'){
+    if(step === 'view'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    else if(step === 'layout'){ body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}`; foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+    else if(step === 'acc'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+    if(step === 'view' || step === 'menu'){ sheet = `<div class="scrim ${step==='menu'?'open':''}" data-act="closemenu"></div><div class="sheet ${step==='menu'?'open':''}"><div class="grip"></div>
+        <button class="opt" data-act="pick-layout">${I.move}<div><b>Arrange layout</b><span>Move, resize and reorder the pieces</span></div></button>
+        <button class="opt" data-act="pick-acc">${I.hat}<div><b>Accessories</b><span>Add or remove hats, shoes and more</span></div></button></div>`; }
+    if(step === 'menu'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = ''; }
+  } else {   // canvas
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    else { body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer. Tap an accessory below to add or remove it.</p><div class="tray">${accPicker(true)}</div>${startChips()}`;
+      foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+  }
+  const st = $('screen').querySelector('.page'), keep = st ? st.scrollTop : 0;
+  scr.innerHTML = `<div class="page">${body.startsWith('<div class="title">') ? body : `<div class="card">${body}</div>`}</div>${foot ? `<div class="foot">${foot}</div>` : ''}${sheet}`;
+  const slot = $('slot'); if(slot) slot.appendChild(board);
+  renderBoard(); const pg = scr.querySelector('.page'); if(pg) pg.scrollTop = keep;
+}
+function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('screen').appendChild(t); setTimeout(()=>t.remove(), 1700); }
+function startEdit(which){
+  const layout = JSON.parse(JSON.stringify(currentLayoutFor(saved)));
+  draft = { acc: new Set(saved.acc), layout }; customised = !!saved.layout; stripOpen = false; selId = lastId = null; ptrs.clear(); g = null;
+  if(which) step = which; else step = 'edit';
+}
+function currentLayoutFor(s){ const ids = idsOf(s.acc); return s.layout ? withDefaults(s.layout, ids) : baseLayout(s.acc); }
+function finish(commit){
+  if(commit){ saved = { acc: new Set(draft.acc), layout: customised ? JSON.parse(JSON.stringify(draft.layout)) : null }; toast('Saved'); }
+  draft = null; step = 'view'; tab = 'layout'; stripOpen = false; render();
+}
+function toggleAcc(id){
+  const ids0 = idsOf(draft.acc);
+  if(draft.acc.has(id)){ draft.acc.delete(id); delete draft.layout[id]; }
+  else { draft.acc.add(id); const def = T.flat(idsOf(draft.acc)); const z = Math.max(0, ...Object.values(draft.layout).map(t=>t.z)) + 1; draft.layout[id] = {...def[id], z}; }
+  if(!customised){ draft.layout = baseLayout(draft.acc); }                           // still automatic: tidy up around the change
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act],[data-flow],[data-tab2],[data-acc],[data-acctab],[data-start],[data-tab]'); if(!t) return;
+  if(t.dataset.flow){ flow = t.dataset.flow; draft = null; step = 'view'; tab = 'layout'; stripOpen = false; paintFlows(); render(); return; }
+  if(t.dataset.tab){ stripOpen = !stripOpen; syncStrip(); const h = $('hint'); if(h) h.remove(); return; }
+  if(t.dataset.tab2){ tab = t.dataset.tab2; render(); return; }
+  if(t.dataset.acctab){ accTab = t.dataset.acctab; render(); return; }
+  if(t.dataset.acc){ toggleAcc(t.dataset.acc); render(); return; }
+  if(t.dataset.start){ draft.layout = T[t.dataset.start](idsOf(draft.acc)); customised = true; selId = lastId = null; render(); return; }
+  const a = t.dataset.act;
+  if(a === 'edit'){ if(flow === 'menu'){ step = 'menu'; render(); } else { startEdit(); render(); } }
+  else if(a === 'closemenu'){ step = 'view'; render(); }
+  else if(a === 'pick-layout'){ startEdit('layout'); step = 'layout'; render(); }
+  else if(a === 'pick-acc'){ startEdit('acc'); step = 'acc'; render(); }
+  else if(a === 'cancel') finish(false);
+  else if(a === 'save') finish(true);
+  else if(a === 'back') toast('Back to Faves');
+});
+const FLOWS = [
+  {k:'tabs', n:'A · Tabs', note:'Edit opens the page in place. A switch under the picture flips between Layout and Accessories. Accessories you add appear on the picture straight away, and you can then arrange them.'},
+  {k:'menu', n:'B · Menu', note:'Edit asks what you want to do: Arrange layout, or Accessories. Each opens its own screen, as accessories does today.'},
+  {k:'canvas', n:'C · One canvas', note:'No modes. Edit makes the picture movable straight away, with the accessories in a tray underneath. Tap one to add or remove it.'}
+];
+function paintFlows(){ $('flows').innerHTML = FLOWS.map(f=>`<button class="chip" data-flow="${f.k}" aria-pressed="${f.k===flow}">${f.n}</button>`).join(''); $('flowNote').textContent = FLOWS.find(f=>f.k===flow).note; }
+paintFlows(); render();
+window.__t = { get draft(){return draft;}, get saved(){return saved;}, get step(){return step;}, order:()=>draft?order():null, get customised(){return customised;} };
+</script>
