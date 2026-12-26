@@ -1135,7 +1135,7 @@
   .lay-t.drag{transform:scale(1.08);box-shadow:var(--shadow-btn);}
   /* Back to drawing it automatically: on the picture, out of the way. */
   .lay-reset{
-    position:absolute;top:8px;right:8px;z-index:300;min-height:40px;padding:0 16px;
+    position:absolute;top:0;right:0;z-index:300;min-height:40px;padding:0 16px;
     border:0;border-radius:999px;background:var(--surface);color:var(--ink-soft);
     box-shadow:var(--shadow-btn);font:600 13px 'Figtree',sans-serif;cursor:pointer;
   }
@@ -2808,7 +2808,7 @@
     <h2 class="confirm-title" id="confirm-title">Go back?</h2>
     <p class="confirm-body" id="confirm-body"></p>
     <div class="confirm-actions">
-      <button class="btn" id="confirm-stay" onclick="dismissConfirm()">Keep editing</button>
+      <button class="btn" id="confirm-stay" onclick="stayConfirm()">Keep editing</button>
       <button class="btn secondary" id="confirm-go" onclick="acceptConfirm()">Discard</button>
     </div>
   </div>
@@ -5142,8 +5142,8 @@ function outfitThumbsHtml(combo){
   const stored = layoutsAvailable ? layoutFor(combo.key || comboKey(combo)) : null;
   if(stored) return layBoardHtml(combo, layoutWithDefaults(stored, combo), false);
   const cell = p => p.photo
-    ? `<img class="${shelfForItem(p) === 'Shorts' ? 'is-shorts' : ''}" src="${esc(p.photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy" decoding="async">`
-    : `<div class="no-photo-mini">${esc(p.name)}</div>`;
+    ? `<img data-piece="${esc(p.id)}" class="${shelfForItem(p) === 'Shorts' ? 'is-shorts' : ''}" src="${esc(p.photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy" decoding="async">`
+    : `<div class="no-photo-mini" data-piece="${esc(p.id)}">${esc(p.name)}</div>`;
   const { hats, upper, lower, extras } = outfitLayout(combo);
   return [
     hats.length ? `<div class="outfit-extras outfit-hats n${Math.min(hats.length, 4)}">${hats.map(cell).join('')}</div>` : '',
@@ -5512,7 +5512,7 @@ function layPieceHtml(p, t){
 
 function layBoardHtml(combo, L, editing){
   return `<div class="lboard${editing ? ' editing' : ''}"${editing ? ' id="lay-board"' : ''}>${
-    comboPieces(combo).filter(p => L[p.id]).map(p => layPieceHtml(p, L[p.id])).join('')}${editing ? layStripHtml() + (layoutFor(lay.key) ? `<button class="lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : '') : ''}</div>`;
+    comboPieces(combo).filter(p => L[p.id]).map(p => layPieceHtml(p, L[p.id])).join('')}${editing ? layStripHtml() : ''}</div>`;
 }
 
 // ---- Arranging one -------------------------------------------------------
@@ -5532,10 +5532,45 @@ function startLayoutEdit(key){
   const combo = comboForKey(key);
   if(!combo) return;
   const stored = layoutFor(key);
-  const draft = stored ? layoutWithDefaults(stored, combo) : autoLayout(combo, 'flat');
+  // Whatever the outfit looks like now is where editing starts: the saved
+  // arrangement, or the automatic one as it is drawn on the page.
+  const draft = stored ? layoutWithDefaults(stored, combo) : (layFromDisplayed(combo) || autoLayout(combo, 'stacked'));
   lay = { key, draft, base: JSON.stringify(draft), touched:false, selId:null, lastId:null,
           stripOpen:false, stripHold:false, holdId:null, holdTok:0 };
   drawOutfitPage(key);
+}
+
+// The automatic arrangement as it is on screen now, turned into a layout: each
+// piece where it is drawn, as big as it is drawn, the lot fitted to the card.
+function layFromDisplayed(combo){
+  const host = document.querySelector('#outfit-page .outfit-thumbs');
+  if(!host) return null;
+  const hr = host.getBoundingClientRect();
+  if(!hr.width || !hr.height) return null;
+  const pieces = comboPieces(combo), seen = {};
+  host.querySelectorAll('[data-piece]').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    let vw = r.width, vh = r.height;
+    if(el.tagName === 'IMG' && el.naturalWidth){
+      const k = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight);
+      vw = el.naturalWidth * k; vh = el.naturalHeight * k;
+    }
+    seen[el.dataset.piece] = { cx:r.left + r.width / 2 - hr.left, cy:r.top + r.height / 2 - hr.top, vw, vh, side:Math.max(vw, vh) };
+  });
+  if(!pieces.length || pieces.some(p => !seen[p.id])) return null;
+  const all = Object.values(seen);
+  const minX = Math.min(...all.map(b => b.cx - b.vw / 2)), maxX = Math.max(...all.map(b => b.cx + b.vw / 2));
+  const minY = Math.min(...all.map(b => b.cy - b.vh / 2)), maxY = Math.max(...all.map(b => b.cy + b.vh / 2));
+  // As wide on the card as it is on the page, or smaller if that would be too tall.
+  const f = Math.min(LAY_W / hr.width, LAY_H * .96 / (maxY - minY));
+  const offX = (LAY_W - (maxX - minX) * f) / 2 - minX * f, offY = (LAY_H - (maxY - minY) * f) / 2 - minY * f;
+  const out = {};
+  pieces.forEach((p, i) => {
+    const b = seen[p.id];
+    out[p.id] = { x:(b.cx * f + offX) / LAY_W * 100, y:(b.cy * f + offY) / LAY_H * 100, s:b.side * f / LAY_W, r:0, z:i + 1 };
+  });
+  return out;
 }
 
 // Accessories are changed on their own page, and the picture comes back with
@@ -5560,7 +5595,7 @@ function layReconcile(combo){
 function layReset(){
   const combo = comboForKey(lay.key);
   if(!combo) return;
-  lay.draft = autoLayout(combo, 'flat');
+  lay.draft = autoLayout(combo, 'stacked');
   lay.resetBase = JSON.stringify(lay.draft);
   lay.touched = true; lay.selId = lay.lastId = null;
   drawOutfitPage(lay.key);
@@ -5576,7 +5611,11 @@ function layExit(){
 
 function layBack(){
   if(!lay) return goBackFromSheet();
-  if(layDirty()){ askToLeave('layout', layExit); return; }
+  if(layDirty()){
+    askConfirm({ title:'Save before closing?', body:'', stay:'Save and close', go:'Discard changes',
+                 onStay:saveLayoutEdit, onConfirm:layExit });
+    return;
+  }
   layExit();
 }
 
@@ -5884,7 +5923,7 @@ function drawOutfitPage(key){
         <div class="outfit-page-card${arranging ? ' arranging' : ''}">
         <div class="outfit-page-flat">
           ${arranging
-            ? layBoardHtml(combo, lay.draft, true)
+            ? layBoardHtml(combo, lay.draft, true) + (layoutFor(key) ? `<button class="lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : '')
             : `${faveHeartHtml(key)}<div class="outfit-thumbs">${outfitThumbsHtml(combo)}</div>`}
         </div>
         ${arranging ? '' : `<div class="outfit-page-list">
@@ -11037,11 +11076,13 @@ document.addEventListener('keydown', e => {
 // One dialog, borrowed by whichever editor is asking. It holds the thing to
 // do if you say yes, so the caller stays a one-liner.
 let confirmAction = null;
+let confirmStayAction = null;   // what the first button does besides closing, if it does something
 
 // The one dialog, asked in different words. Leaving a draft is the common
 // question and the defaults; anything else says what it is asking.
-function askConfirm({ title, body, stay, go, onConfirm }){
+function askConfirm({ title, body, stay, go, onConfirm, onStay }){
   confirmAction = onConfirm;
+  confirmStayAction = onStay || null;
   document.getElementById('confirm-title').textContent = title || 'Go back?';
   document.getElementById('confirm-body').textContent = body || '';
   document.getElementById('confirm-stay').textContent = stay || 'Keep editing';
@@ -11054,8 +11095,16 @@ function askToLeave(noun, onLeave){
   askConfirm({ body: `Your ${noun} won't be saved.`, onConfirm: onLeave });
 }
 
+// The first button: closes the question, and does its own thing if it has one.
+function stayConfirm(){
+  const go = confirmStayAction;
+  dismissConfirm();
+  if(go) go();
+}
+
 function dismissConfirm(){
   confirmAction = null;
+  confirmStayAction = null;
   document.getElementById('confirm-backdrop').classList.remove('open');
 }
 
