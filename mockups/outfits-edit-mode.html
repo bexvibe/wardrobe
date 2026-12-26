@@ -79,12 +79,13 @@
   .tray .tile{flex:none;width:68px}
 
   /* floating footer, like the page bar */
-  .foot{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 18px;display:flex;gap:10px;justify-content:space-between;background:linear-gradient(to top,var(--page) 55%,rgba(227,224,219,0));pointer-events:none;z-index:20}
-  .foot .btn{pointer-events:auto;min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 15px var(--sans);display:flex;align-items:center;gap:7px;cursor:pointer}
-  .foot .btn.dark{background:var(--ink);color:#fff}
-  .foot .btn svg{width:18px;height:18px}
-  .foot .btn[disabled]{opacity:.4}
-
+  .foot{position:absolute;left:0;right:0;bottom:0;padding:0 16px 16px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:20}
+  .foot .btn{pointer-events:auto;min-height:54px;padding:0 20px;border-radius:999px;border:1px solid transparent;background:var(--ink);color:var(--page);box-shadow:0 6px 24px rgba(0,0,0,.11);font:600 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex:1 1 auto;min-width:0;white-space:nowrap}
+  .foot .btn.sec{flex:none;background:var(--surface);color:var(--ink)}
+  .foot .btn.back{padding:0 20px 0 16px}
+  .foot .btn svg{width:18px;height:18px;flex:none}
+  .foot .btn .cnt{background:var(--ink);color:var(--surface)}
+  .foot .btn.sec.wide{flex:none;padding:0 16px}
   /* option B: the Edit menu, as a sheet */
   .scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
   .scrim.open{opacity:1;pointer-events:auto}
@@ -103,8 +104,9 @@
   .bar{margin:2px 0 10px}
   .hd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}
   .hdt{font-family:var(--serif);font-size:18px}
-  .foot .btn.mid{padding:0 14px;font-size:14px}
-  .foot .btn svg{flex:none}
+  .dlg{position:absolute;left:20px;right:20px;top:34%;z-index:50;background:var(--surface);border-radius:16px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .dlg b{display:block;font:500 18px var(--serif);margin-bottom:4px}.dlg span{display:block;color:var(--soft);font-size:13.5px;margin-bottom:14px}
+  .dlg .dbtn{display:flex;gap:8px}.dlg .btn{flex:1;min-height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--ink);color:var(--page);font:600 14px var(--sans);cursor:pointer}.dlg .btn.sec{background:var(--surface);color:var(--ink)}
   .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;pointer-events:none;animation:fade 1.6s forwards}
   @keyframes fade{0%{opacity:0;transform:translate(-50%,-6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
 </style>
@@ -160,7 +162,7 @@ const T = {
 };
 
 /* ---- state: what is saved, and a draft while editing ------------------------ */
-let flow = 'tabs';                           // tabs | menu | canvas
+let flow = 'btn-foot';                           // tabs | menu | canvas
 let saved = { acc: new Set(D.on), layout: null };      // layout null = automatic
 let draft = null;                            // {acc:Set, layout:{}} while editing
 let step = 'view';                           // view | menu | layout | acc   (menu flow) ; view | edit (others)
@@ -182,14 +184,15 @@ const accIds = () => (draft ? draft.acc : saved.acc);
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const editing = () => !!draft;
+function isDirty(){ const a = [...draft.acc].sort().join(), b = [...saved.acc].sort().join(); return a !== b || customised !== !!saved.layout || (customised && JSON.stringify(draft.layout) !== JSON.stringify(currentLayoutFor(saved))); }
 const isBtn = () => flow.startsWith('btn');
 let pickSnap = null;
-const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${I.hat}Accessories<span class="cnt">${draft ? draft.acc.size : 0}</span></button>`;
+const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${I.hat}${draft && draft.acc.size ? 'Accessories' : 'Add accessories'}${draft && draft.acc.size ? `<span class="cnt">${draft.acc.size}</span>` : ''}</button>`;
 function canvasLive(){                       // can the canvas be moved around right now?
   if(!draft) return false;
   if(flow === 'tabs') return tab === 'layout';
   if(flow === 'menu') return step === 'layout';
-  if(isBtn()) return step !== 'picker';
+  if(isBtn()) return step === 'edit';
   return true;
 }
 let customised = false;                      // has the draft layout been touched by hand?
@@ -330,33 +333,34 @@ function render(){
   let body = '', foot = '', sheet = '';
   const head = `<div class="flat"><div id="slot"></div></div>`;
   if(flow === 'tabs'){
-    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
     else { body = head + `<div class="seg"><button data-tab2="layout" aria-pressed="${tab==='layout'}">Layout</button><button data-tab2="acc" aria-pressed="${tab==='acc'}">Accessories</button></div>` +
         (tab === 'layout' ? `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}` : accPicker(false));
-      foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+      foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
   } else if(flow === 'menu'){
-    if(step === 'view'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
-    else if(step === 'layout'){ body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}`; foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
-    else if(step === 'acc'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+    if(step === 'view'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
+    else if(step === 'layout'){ body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}`; foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
+    else if(step === 'acc'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
     if(step === 'view' || step === 'menu'){ sheet = `<div class="scrim ${step==='menu'?'open':''}" data-act="closemenu"></div><div class="sheet ${step==='menu'?'open':''}"><div class="grip"></div>
         <button class="opt" data-act="pick-layout">${I.move}<div><b>Arrange layout</b><span>Move, resize and reorder the pieces</span></div></button>
         <button class="opt" data-act="pick-acc">${I.hat}<div><b>Accessories</b><span>Add or remove hats, shoes and more</span></div></button></div>`; }
     if(step === 'menu'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = ''; }
   } else if(isBtn()){
-    const doneFoot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`;
-    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
-    else if(step === 'picker'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn" data-act="pickcancel">Cancel</button><button class="btn dark" data-act="pickdone">Done</button>`; }
+    const doneFoot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`;
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
+    else if(step === 'confirm'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = ''; sheet = `<div class="scrim open"></div><div class="dlg"><b>Leave without saving?</b><span>Your changes won't be saved.</span><div class="dbtn"><button class="btn sec" data-act="stay">Keep editing</button><button class="btn" data-act="cancel">Leave</button></div></div>`; }
+    else if(step === 'picker'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn sec back" data-act="pickcancel">${I.back}Back</button><button class="btn" data-act="pickdone">Done</button>`; }
     else {
       const help = `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>`;
       if(flow === 'btn-corner'){ body = head + help + startChips(); foot = doneFoot; }
-      else if(flow === 'btn-foot'){ body = head + help + startChips(); foot = `<button class="btn" data-act="cancel">Cancel</button>${accBtn('btn mid')}<button class="btn dark" data-act="save">Save</button>`; }
+      else if(flow === 'btn-foot'){ body = head + help + startChips(); foot = `<button class="btn sec back" data-act="exit">${I.back}Back</button>${accBtn('btn sec wide')}<button class="btn" data-act="save">Save</button>`; }
       else if(flow === 'btn-bar'){ body = head + `<div class="bar">${accBtn('barbtn')}</div>` + help + startChips(); foot = doneFoot; }
       else { body = `<div class="hd"><span class="hdt">Editing outfit</span>${accBtn('barbtn small')}</div>` + head + help + startChips(); foot = doneFoot; }
     }
   } else {   // canvas
-    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn" data-act="back">${I.back}Back</button><button class="btn dark" data-act="edit">${I.pen}Edit</button>`; }
+    if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
     else { body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer. Tap an accessory below to add or remove it.</p><div class="tray">${accPicker(true)}</div>${startChips()}`;
-      foot = `<button class="btn" data-act="cancel">Cancel</button><button class="btn dark" data-act="save">Save</button>`; }
+      foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
   }
   const st = $('screen').querySelector('.page'), keep = st ? st.scrollTop : 0;
   scr.innerHTML = `<div class="page">${body.startsWith('<div class="title">') ? body : `<div class="card">${body}</div>`}</div>${foot ? `<div class="foot">${foot}</div>` : ''}${sheet}`;
@@ -396,15 +400,17 @@ document.addEventListener('click', ev => {
   else if(a === 'openpicker'){ pickSnap = {acc:new Set(draft.acc), layout:JSON.parse(JSON.stringify(draft.layout)), c:customised}; step = 'picker'; selId = null; render(); }
   else if(a === 'pickdone'){ step = 'edit'; render(); }
   else if(a === 'pickcancel'){ draft.acc = pickSnap.acc; draft.layout = pickSnap.layout; customised = pickSnap.c; step = 'edit'; render(); }
+  else if(a === 'exit'){ if(isDirty()){ step = 'confirm'; render(); } else finish(false); }
+  else if(a === 'stay'){ step = 'edit'; render(); }
   else if(a === 'cancel') finish(false);
   else if(a === 'save') finish(true);
   else if(a === 'back') toast('Back to Faves');
 });
 const FLOWS = [
+  {k:'btn-foot', n:'✓ Chosen: Back · Accessories · Save', note:'Same floating bar as the rest of the app: Back as the quiet pill on the left, Accessories in the middle, Save as the big primary on the right. Back asks before throwing away changes. The Accessories page opened from here has Back and Done.'},
   {k:'tabs', n:'A · Tabs', note:'Edit opens the page in place. A switch under the picture flips between Layout and Accessories. Accessories you add appear on the picture straight away, and you can then arrange them.'},
   {k:'menu', n:'B · Menu', note:'Edit asks what you want to do: Arrange layout, or Accessories. Each opens its own screen, as accessories does today.'},
   {k:'btn-corner', n:'D · Corner pill', note:'Edit makes the picture movable. A small "Accessories" pill floats in the top-left corner of the picture and opens today\'s accessories page. Cancel/Done there brings you back to the canvas.'},
-  {k:'btn-foot', n:'E · Footer middle', note:'The footer holds three buttons: Cancel, Accessories, Save. The accessories button sits in the thumb zone, between the two.'},
   {k:'btn-bar', n:'F · Bar under canvas', note:'A full-width Accessories button sits right under the picture, above the layout tips. Easy to find, very thumb friendly.'},
   {k:'btn-head', n:'G · Header row', note:'A header row above the picture says "Editing outfit" with an Accessories button on the right. Clear, but it is the highest spot on the screen, away from the thumb.'},
   {k:'canvas', n:'C · One canvas', note:'No modes. Edit makes the picture movable straight away, with the accessories in a tray underneath. Tap one to add or remove it.'}
