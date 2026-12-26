@@ -1648,6 +1648,22 @@
   .hero::before{left:20px;right:20px;top:24px;opacity:.75;}
   .hero::after{left:10px;right:10px;top:16px;bottom:10px;opacity:.95;}
   .hero > .hero-feature{position:relative;z-index:1;}
+  /* Shuffling deals from the deck: the top card is flicked away to one side
+     and the one behind it comes forward with the new outfit. Quick enough to
+     tap again straight away. */
+  @keyframes hero-deal-out{
+    to{transform:translate(calc(var(--deal-dir, 1) * 108%), -3%) rotate(calc(var(--deal-dir, 1) * 10deg));opacity:0;}
+  }
+  @keyframes hero-deal-in{
+    from{transform:translateY(16px) scale(.955);}
+    to{transform:none;}
+  }
+  .hero-leaving{
+    animation:hero-deal-out 300ms cubic-bezier(.45,0,.85,.5) forwards;
+    transform-origin:50% 92%;pointer-events:none;
+  }
+  .dealing-in{animation:hero-deal-in 380ms cubic-bezier(.2,.9,.25,1) both;}
+  @media (prefers-reduced-motion: reduce){ .hero-leaving,.dealing-in{animation:none;} }
   /* A name for each half of the page: the one outfit, then the rest. */
   .hero-title,.gallery-title{
     font-family:'Bricolage Grotesque',sans-serif;font-weight:600;font-size:19px;
@@ -1684,12 +1700,12 @@
      like the rest of the card. */
   .hero-badge{
     position:absolute;right:3px;bottom:3px;z-index:2;
-    width:26px;height:26px;border-radius:50%;
+    width:32px;height:32px;border-radius:50%;
     display:grid;place-items:center;pointer-events:none;
     background:var(--surface);color:var(--ink-soft);
     box-shadow:var(--shadow-btn);
   }
-  .hero-badge svg{width:14px;height:14px;display:block;}
+  .hero-badge svg{width:17px;height:17px;display:block;}
   .hero-slot .hero-badge{right:12px;bottom:12px;}
   .hero-badge.on{background:var(--ink);color:#fff;}
   /* The rule between the two halves of the page. */
@@ -1795,13 +1811,13 @@
   /* A button, so it is lifted and has no outline — it is a thing you press. */
   .hero-lock{
     position:absolute;right:12px;bottom:12px;z-index:2;
-    width:28px;height:28px;padding:0;border:0;border-radius:50%;
+    width:34px;height:34px;padding:0;border:0;border-radius:50%;
     display:grid;place-items:center;
     background:var(--surface);color:var(--ink-soft);
     box-shadow:var(--shadow-btn);cursor:pointer;touch-action:manipulation;
   }
-  .hero-lock::after{content:"";position:absolute;inset:-5px;}
-  .hero-lock svg{width:14px;height:14px;display:block;}
+  .hero-lock::after{content:"";position:absolute;inset:-6px;}
+  .hero-lock svg{width:17px;height:17px;display:block;}
   .hero-slot.locked .hero-lock{background:var(--ink);color:#fff;}
 
   /* Filters, up by New fave. The same button that floats on Faves, moved
@@ -6072,6 +6088,7 @@ function renderHero(){
       ${heroDressingHtml(c, 'extras')}
     </div>`);
   renderShuffleFab();
+  requestAnimationFrame(() => placeHeroLocks());
 }
 
 // On Faves the featured outfit is a kept one, and a kept outfit can wear
@@ -6119,6 +6136,7 @@ function openHeroPopup(deal){
   syncScrollLock();
   const body = document.getElementById('hero-pop-body');
   if(body) body.scrollTop = 0;
+  requestAnimationFrame(() => placeHeroLocks(body));
 }
 function closeHeroPopup(){
   heroHistory = [];
@@ -6301,13 +6319,52 @@ function undoHeroShuffle(){
   }
   syncHeroUndo();
 }
+// Deals from the deck: a copy of the card that is leaving is flicked off to
+// one side, alternating, while the real card takes the new outfit and comes
+// forward from behind it. Returns what to call once the new outfit is drawn.
+let heroDealDir = 1;
+function heroDealStart(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const spots = [[document.getElementById(appMode === 'saved' ? 'saved-hero' : 'outfit-hero'), '.hero-feature']];
+  if(heroPopOpen) spots.push([document.getElementById('hero-pop-body'), '.outfit-card']);
+  heroDealDir = -heroDealDir;
+  const live = [];
+  spots.forEach(([host, sel]) => {
+    const card = host && host.querySelector(':scope > ' + sel + ':not(.hero-leaving)');
+    if(!card || !card.offsetWidth) return;
+    const ghost = card.cloneNode(true);
+    ghost.classList.add('hero-leaving');
+    ['onclick', 'onkeydown', 'tabindex', 'role', 'aria-label', 'aria-haspopup'].forEach(a => ghost.removeAttribute(a));
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.querySelectorAll('button').forEach(b => { b.tabIndex = -1; b.removeAttribute('onclick'); });
+    ghost.style.cssText = `position:absolute;z-index:3;left:${card.offsetLeft}px;top:${card.offsetTop}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px;margin:0;--deal-dir:${heroDealDir};`;
+    ghost.addEventListener('animationend', e => { if(e.target === ghost) ghost.remove(); });
+    live.push([host, sel, ghost]);
+  });
+  if(!live.length) return null;
+  // The holder is redrawn in place, which would sweep the copy away with
+  // anything else that is not in the new markup, so it goes on afterwards.
+  return () => live.forEach(([host, sel, ghost]) => {
+    host.querySelectorAll(':scope > .hero-leaving').forEach(e => e.remove());
+    if(getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.appendChild(ghost);
+    setTimeout(() => ghost.remove(), 700);
+    const card = host.querySelector(':scope > ' + sel + ':not(.hero-leaving)');
+    if(!card) return;
+    card.classList.remove('dealing-in'); void card.offsetWidth; card.classList.add('dealing-in');
+    card.addEventListener('animationend', function done(e){ if(e.target !== card) return; card.classList.remove('dealing-in'); card.removeEventListener('animationend', done); });
+  });
+}
+
 function shuffleHero(){
   const c = appMode === 'saved' ? nextSavedHero() : nextHeroCombo();
   if(!c){ showToast('No more combos'); return; }
+  const dealIn = heroDealStart();
   heroDealt.add(comboKey(c));
   if(heroCombo) heroHistory.push({ mode: appMode, combo: heroCombo });
   heroCombo = c;
   if(appMode === 'saved') renderSavedOutfits(); else { storeHero(c); renderHero(); }
+  if(dealIn) dealIn();
   syncHeroUndo();
   ['hero-pop-shuffle','shuffle-fab'].forEach(id => {
     const fab = document.getElementById(id);
@@ -6383,6 +6440,36 @@ function heroSlotHtml(slot, c, flat){
             onclick="lockHeroSlot('${slot}')">${lockGlyph(locked)}</button>`}
   </div>`;
 }
+
+// A padlock sits at the lower right corner of its piece's photo, overlapping
+// it a little, rather than out at the far edge of a space the photo does not
+// fill. Read from the photo as it is drawn (contained in its space), so it
+// follows whatever piece is dealt. A space of two pieces keeps the default.
+function placeHeroLocks(root){
+  (root || document).querySelectorAll('.hero-slot').forEach(slot => {
+    const mark = slot.querySelector('.hero-lock, .hero-badge');
+    if(!mark) return;
+    const imgs = slot.querySelectorAll(':scope > img');
+    mark.style.right = mark.style.bottom = mark.style.top = '';
+    if(imgs.length !== 1 || slot.classList.contains('pair')) return;
+    const img = imgs[0], sw = slot.offsetWidth, sh = slot.offsetHeight;
+    if(!img.naturalWidth || !sw || !sh) return;
+    const k = Math.min((sw - 12) / img.naturalWidth, (sh - 12) / img.naturalHeight);
+    const vw = img.naturalWidth * k, vh = img.naturalHeight * k;
+    const half = mark.offsetWidth / 2 || 16;
+    // Centred a little inside the photo's corner, never off the space.
+    const right = Math.max(4, (sw - vw) / 2 - half + 8);
+    const bottom = Math.max(4, (sh - vh) / 2 - half + 8);
+    mark.style.right = right + 'px'; mark.style.bottom = bottom + 'px'; mark.style.top = 'auto';
+  });
+}
+// Photos arrive after the card is drawn, and the popup has no size until it
+// is open, so this is asked again at each.
+document.addEventListener('load', e => {
+  const t = e.target;
+  if(t && t.matches && t.matches('.hero-slot > img')) placeHeroLocks(t.closest('.hero-spaces'));
+}, true);
+window.addEventListener('resize', () => placeHeroLocks());
 
 // Straight to that category's pieces, as if you had opened Filters and
 // tapped its chip. Back goes to the list, and See N outfits closes it.
