@@ -63,7 +63,7 @@
 
 <div class="wrap">
   <h1>Edit the layout</h1>
-  <p class="lead">Make a fave look the way you'd lay it out. Tap <b>Edit layout</b>, then drag a piece to move it, pinch to resize and twist to rotate. On a computer: drag, and scroll to resize (hold Alt to rotate). Anything past the edge of the card is cut off.</p>
+  <p class="lead">Make a fave look the way you'd lay it out. Tap <b>Edit layout</b>, then drag a piece to move it, pinch to resize and twist to rotate (two fingers anywhere on the card work on the last piece you touched). On a computer: drag, and scroll to resize (hold Alt to rotate). Anything past the edge of the card is cut off.</p>
 
   <div class="chips" id="outfits"></div>
   <div class="board" id="board"></div>
@@ -183,7 +183,8 @@ function patchBoard(){      // keep gesture smooth: update styles only
   allPieces(o).forEach(p => { const el = b.querySelector(`.pc[data-id="${p.id}"]`), t = work[p.id]; if(!el||!t) return;
     el.style.left = t.x+'%'; el.style.top = t.y+'%'; el.style.width = t.s*100+'%'; el.style.zIndex = t.z; el.style.transform = `translate(-50%,-50%) rotate(${t.r}deg)`; });
 }
-function select(id){ selId = id; document.querySelectorAll('#board .pc').forEach(el => el.classList.toggle('sel', el.dataset.id===id));
+let lastId = null;                      // the piece last touched; pinch and twist go to it from anywhere
+function select(id){ selId = id; if(id) lastId = id; document.querySelectorAll('#board .pc').forEach(el => el.classList.toggle('sel', el.dataset.id===id));
   const h = document.querySelector('#board .hint'); if(h && id) h.remove(); renderLayerUi(); }
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
@@ -228,15 +229,22 @@ function alphaAt(img, u, v){                       // u,v in 0..1 across the pie
   if(px<0||px>1||py<0||py>1) return 0;
   try{ return c.x.getImageData(Math.min(c.w-1,px*c.w|0), Math.min(c.h-1,py*c.h|0), 1, 1).data[3]; }catch(e){ return 255; }
 }
+/* Which piece did the finger mean? The topmost garment exactly under it wins.
+   If the finger landed beside a piece, the nearest topmost one within a thumb's
+   reach is taken instead, so small pieces are easy to grab. */
+const REACH = [12, 24, 34];                                  // px around the finger, tried in turn
+const ANGLES = [0,1,2,3,4,5,6,7].map(i => i*Math.PI/4);
+function opaqueAt(el, cx, cy){
+  const id = el.dataset.id, b = el.getBoundingClientRect(), mx = b.left+b.width/2, my = b.top+b.height/2, r = -work[id].r*Math.PI/180, side = el.offsetWidth;
+  const dx = cx-mx, dy = cy-my, lx = dx*Math.cos(r)-dy*Math.sin(r), ly = dx*Math.sin(r)+dy*Math.cos(r), u = lx/side+.5, v = ly/side+.5;
+  if(u<0||u>1||v<0||v>1) return false;
+  const img = el.querySelector('img'); if(!img.complete) return false;
+  return alphaAt(img,u,v) > 24;
+}
 function hit(cx, cy){
-  const els = [...board.querySelectorAll('.pc')].sort((a,b)=>work[b.dataset.id].z-work[a.dataset.id].z);
-  for(const el of els){
-    const b = el.getBoundingClientRect(), mx = b.left+b.width/2, my = b.top+b.height/2, r = -work[el.dataset.id].r*Math.PI/180, side = el.offsetWidth;
-    const dx = cx-mx, dy = cy-my, lx = dx*Math.cos(r)-dy*Math.sin(r), ly = dx*Math.sin(r)+dy*Math.cos(r), u = lx/side+.5, v = ly/side+.5;
-    if(u<0||u>1||v<0||v>1) continue;
-    const img = el.querySelector('img'); if(!img.complete) continue;
-    if(alphaAt(img,u,v) > 24) return el.dataset.id;
-  }
+  const els = [...board.querySelectorAll('.pc')].sort((a,b)=>work[b.dataset.id].z-work[a.dataset.id].z);   // front first
+  for(const el of els) if(opaqueAt(el,cx,cy)) return el.dataset.id;
+  for(const rad of REACH) for(const el of els) for(const a of ANGLES) if(opaqueAt(el, cx+Math.cos(a)*rad, cy+Math.sin(a)*rad)) return el.dataset.id;
   return null;
 }
 
@@ -244,9 +252,11 @@ function hit(cx, cy){
 const board = $('board'), ptrs = new Map();
 let g = null, lastTap = null;
 function begin(){
-  if(!selId || !work[selId]){ g = null; return; }
+  const target = selId || lastId;
+  if(!target || !work[target]){ g = null; return; }
+  if(!selId) select(target);
   const pts = [...ptrs.values()];
-  g = { id: selId, t0: {...work[selId]}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})), moved: false };
+  g = { id: target, t0: {...work[target]}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})), moved: false };
   if(pts.length >= 2){ const [a,b] = pts; g.d0 = Math.hypot(b.x-a.x,b.y-a.y) || 1; g.a0 = Math.atan2(b.y-a.y,b.x-a.x); g.m0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
 }
 board.addEventListener('pointerdown', e => {
@@ -259,17 +269,20 @@ board.addEventListener('pointerdown', e => {
   if(e.target.closest('.strip')) return;
   if(ptrs.size === 0){
     const id = hit(e.clientX, e.clientY);
-    if(!id){ if(selId){ select(null); } return; }
+    if(!id){                                                              // empty space: a tap clears the selection, two fingers pinch the last piece
+      e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
+      g = { empty: true, moved: false, down: {t: performance.now(), x:e.clientX, y:e.clientY} }; return; }
     e.preventDefault(); board.setPointerCapture(e.pointerId);
     if(id !== selId) select(id);
     ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin(); g.down = {t: performance.now(), x:e.clientX, y:e.clientY, id};
-  } else if(selId && ptrs.size === 1){                                      // a second finger anywhere joins the pinch
+  } else if((selId || lastId) && ptrs.size === 1){                          // a second finger anywhere joins the pinch
     e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin();
   }
 });
 board.addEventListener('pointermove', e => {
   if(!editing || !ptrs.has(e.pointerId) || !g) return;
   ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
+  if(g.empty){ if(Math.hypot(e.clientX-g.down.x, e.clientY-g.down.y) > 6) g.moved = true; return; }
   if(g.mode === 'strip'){
     const strip = $('strip'); if(!strip) return;
     const items_ = [...strip.querySelectorAll('.lt')], first = items_[0].getBoundingClientRect(), slot = first.height + 4;
@@ -293,6 +306,7 @@ function up(e){
   if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
   const was = g; document.querySelectorAll('.lt.drag').forEach(x=>x.classList.remove('drag'));
   if(was && was.mode === 'strip'){ g = null; return; }
+  if(was && was.empty){ g = null; if(!was.moved && !ptrs.size && performance.now()-was.down.t < 400 && selId) select(null); return; }
   // a quick tap that did not move: second one on the same piece is a double-tap
   if(was && was.down && !was.moved && performance.now()-was.down.t < 300 && !ptrs.size && lmode === 'dbl'){
     if(lastTap && lastTap.id === was.down.id && performance.now()-lastTap.t < 380){
@@ -327,5 +341,5 @@ document.addEventListener('click', e => {
   else if(t.dataset.lm){ lmode = t.dataset.lm; render(); }
 });
 render();
-window.__test = { get lastTap(){ return lastTap; }, get g(){ return g; }, order:()=>work?order():null, setLmode:m=>{lmode=m; render();}, get work(){ return work; }, get selId(){ return selId; } };
+window.__test = { get lastId(){ return lastId; }, get lastTap(){ return lastTap; }, get g(){ return g; }, order:()=>work?order():null, setLmode:m=>{lmode=m; render();}, get work(){ return work; }, get selId(){ return selId; } };
 </script>
