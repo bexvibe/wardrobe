@@ -41,6 +41,13 @@ if(window.__FILTERS_OPEN_BY_DEFAULT === undefined) window.__FILTERS_OPEN_BY_DEFA
       ...(window.__NO_EXTRAS ? {} : {
         outfit_extras: (window.__SEED_EXTRAS || []).slice(),
       }),
+      // How an outfit has been arranged by hand. Opt-in with __WITH_LAYOUTS,
+      // so everything else runs as a database where
+      // supabase/add-outfit-layouts.sql has not been run: the table is absent
+      // and every query against it errors, as Postgres would.
+      ...(window.__WITH_LAYOUTS ? {
+        outfit_layouts: (window.__SEED_LAYOUTS || []).slice(),
+      } : {}),
       // Inspo saved against an outfit. __NO_INSPO stands in for a database
       // where supabase/add-inspo.sql has not been run.
       ...(window.__NO_INSPO ? {} : {

@@ -288,6 +288,15 @@ piece picker.
   heart). One filter state across both halves; hidden means hidden in both.
 - Accessories moved out of `saved_outfits` into an `outfit_extras` table
   keyed by `combo_key`, so any outfit can be dressed without being kept.
+- Outfits can be arranged by hand. On an outfit's page, **Edit** opens the
+  picture to drag, pinch/twist (two fingers anywhere apply to the last piece
+  touched) and reorder (press and hold, slide; or the layers strip). The bar
+  becomes Back / Edit accessories / Save. A layout is kept in an
+  `outfit_layouts` table keyed by `combo_key` (`supabase/add-outfit-layouts.sql`,
+  **not run until you run it** — without the table the page keeps its old
+  "Edit accessories" button). Outfits with a layout draw as that picture on
+  the page, grid cards and the featured card; the shuffle popup keeps the
+  spaces because the padlocks live there. Test: `tests/test_layoutedit.js`.
 - Both outfit lists deal in a different order each visit, from a seed in
   `sessionStorage`. A wand button (`--brand` violet, Material
   `wand_stars`) deals again on demand.
