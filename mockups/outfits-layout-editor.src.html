@@ -44,10 +44,15 @@
   .lpill button[disabled]{opacity:.35}
   .lpill svg{width:16px;height:16px}
   .strip{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:300;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:14px;background:rgba(247,245,241,.96);box-shadow:var(--btn);touch-action:none}
+  .strip{transition:transform .2s cubic-bezier(.32,.72,0,1),opacity .2s}
+  .strip.collapsed{transform:translate(-130%,-50%);opacity:0;pointer-events:none}
+  .lclose{height:22px;border:0;border-radius:8px;background:transparent;color:var(--soft);font:600 20px/1 var(--sans);cursor:pointer;padding:0 0 3px}
+  .ltab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:300;width:26px;height:64px;border:0;border-radius:0 14px 14px 0;background:rgba(247,245,241,.96);color:var(--ink);box-shadow:var(--btn);display:grid;place-items:center;cursor:pointer;padding:0}
+  .ltab svg{width:18px;height:18px}
   .strip .cap{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);text-align:center;line-height:1}
   .lt{width:40px;height:40px;border-radius:9px;background:var(--bg);border:2px solid transparent;display:grid;place-items:center;cursor:grab;position:relative}
   .lt img{width:34px;height:34px;object-fit:contain;pointer-events:none}
-  .lt.sel{border-color:var(--brand);background:#fff}
+  .lt.sel{border-color:var(--ink);background:#fff}
   .lt.drag{transform:scale(1.08);box-shadow:var(--btn);z-index:2}
   .reordering .pc:not(.lift){opacity:.4;transition:opacity .15s}
   .pc.lift img{transform:scale(1.06);transition:transform .15s}
@@ -169,7 +174,7 @@ function render(){
   $('outfits').innerHTML = OUT.map((x,i)=>`<button class="chip" aria-pressed="${i===cur}" data-i="${i}">${NAMES[i]}</button>`).join('');
   const b = $('board'); b.className = 'board' + (editing ? ' editing' : '');
   b.innerHTML = HEART + cardInner(o, L) + (editing ? overlays() : '');
-  if(editing) renderLayerUi();
+  if(editing){ renderLayerUi(); syncStrip(); }
   $('bar').innerHTML = editing
     ? `<button class="btn" id="cancel">Cancel</button><button class="btn ink" id="done">Save layout</button>`
     : `<button class="btn primary" id="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>Edit layout</button>` + (isCustom(o) ? `<button class="btn" id="reset">Reset</button>` : '');
@@ -199,27 +204,27 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const LMODES = [
   {k:'pill',   n:'Buttons',    note:'Two buttons float in the corner of the canvas while a piece is selected: one step forward, one step back.'},
   {k:'dbl',    n:'Double-tap', note:'Double-tap a piece to bring it to the front. Double-tap the piece that is already in front to send it to the back.'},
-  {k:'hold',   n:'Press & hold', note:'Press a piece and hold. It lifts and the others fade. Without letting go, slide your finger up to bring it forward or down to send it back; a rail on the card shows where it is in the stack. Let go to drop it.'},
-  {k:'strip',  n:'Layer strip',note:'A strip down the side shows the pieces in stacking order, front at the top. Drag a piece up or down to change its layer, or tap one to select it.'}
+  {k:'combo',  n:'Hold + layers', note:'Layers live in a strip down the side. Press and hold any piece and the strip slides out by itself: keep your finger down and slide up or down, and that piece moves through the strip, front at the top. Let go and it tucks away. Or tap the tab on the left edge to keep the strip open and drag the thumbnails directly.'}
 ];
-let lmode = 'pill';
+let lmode = 'combo', stripOpen = false, stripHold = false, holdId = null, holdTok = 0;
 const order = () => Object.keys(work).sort((a,b)=>work[a].z-work[b].z);            // back to front
 const setOrder = ids => ids.forEach((id,i)=>{ work[id].z = i+1; });
 function step(id, dir){ const o = order(), i = o.indexOf(id), j = clamp(i+dir, 0, o.length-1); o.splice(i,1); o.splice(j,0,id); setOrder(o); }
 function toast(msg){ const old = document.querySelector('#board .toast'); if(old) old.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; board.appendChild(t); setTimeout(()=>t.remove(), 1500); }
+const ICON_LAYERS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg>';
 const ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg>';
 const ICON_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13M6 13l6 6 6-6"/></svg>';
 function overlays(){
-  if(lmode === 'strip') return `<div class="strip" id="strip"></div>`;
+  if(lmode === 'combo') return `<div class="strip ${stripOpen ? '' : 'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen ? 'style="display:none"' : ''}>${ICON_LAYERS}</button>` + (stripOpen ? '' : `<div class="hint" id="dblhint"><span>Press and hold a piece to reorder, or open Layers.</span></div>`);
   if(lmode === 'pill') return `<div class="lpill" id="lpill"></div>`;
-  if(lmode === 'hold') return `<div class="hint" id="dblhint"><span>Drag, pinch and twist. Press and hold to reorder.</span></div>`;
   return `<div class="hint" id="dblhint"><span>Drag, pinch and twist. Double-tap to change layer.</span></div>`;
 }
 function renderLayerUi(){
   if(!editing || !work) return;
   const o = order();
   const strip = $('strip'); if(strip){
-    strip.innerHTML = o.slice().reverse().map(id=>`<div class="lt ${id===selId?'sel':''}" data-id="${id}"><img src="${items[id].u}" alt=""></div>`).join('');
+    strip.innerHTML = (lmode === 'combo' ? `<button class="lclose" data-tab="1" aria-label="Close layers">‹</button>` : '') +
+      o.slice().reverse().map(id=>`<div class="lt ${id===selId?'sel':''} ${id===holdId?'drag':''}" data-id="${id}"><img src="${items[id].u}" alt=""></div>`).join('');
   }
   const pill = $('lpill'); if(pill){
     const i = selId ? o.indexOf(selId) : -1;
@@ -257,24 +262,28 @@ function hit(cx, cy){
 }
 
 /* ---- press and hold, then slide to reorder -------------------------------- */
-const HOLD_MS = 380, STEP_PX = 26;                       // hold this long; one layer per this much slide
+const HOLD_MS = 380, STEP_PX = 44;                       // hold this long; one layer per this much slide (a thumbnail's height, so the finger and the thumbnail travel together)
 const buzz = ms => { try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
 function railHtml(rank){ const n = order().length; return `<b>Front</b>` + Array.from({length:n},(_,i)=>`<i class="${n-1-i===rank?'on':''}"></i>`).join('') + `<b>Back</b>`; }
 function startReorder(gg){
   const o = order(); gg.reorder = { startY: ptrs.values().next().value.y, startRank: o.indexOf(gg.id) };
   board.classList.add('reordering');
   const el = board.querySelector(`.pc[data-id="${gg.id}"]`); if(el) el.classList.add('lift');
-  const rail = document.createElement('div'); rail.className = 'rail'; rail.id = 'rail'; rail.innerHTML = railHtml(gg.reorder.startRank); board.appendChild(rail);
+  holdTok++; stripHold = true; holdId = gg.id; syncStrip(); renderLayerUi();
   const cap = document.createElement('div'); cap.className = 'rcap'; cap.id = 'rcap'; cap.textContent = 'Slide up or down'; board.appendChild(cap);
   const h = $('dblhint'); if(h) h.remove(); buzz(18);
 }
 function endReorder(){ board.classList.remove('reordering'); board.querySelectorAll('.pc.lift').forEach(e=>e.classList.remove('lift'));
-  ['rail','rcap'].forEach(i=>{ const e = $(i); if(e) e.remove(); }); }
+  ['rail','rcap'].forEach(i=>{ const e = $(i); if(e) e.remove(); });
+  holdId = null; renderLayerUi(); const tok = ++holdTok;                  // the strip tucks away a moment after letting go
+  setTimeout(()=>{ if(tok === holdTok){ stripHold = false; syncStrip(); } }, 500); }
+function syncStrip(){ const s_ = $('strip'), t_ = $('ltab'); if(!s_) return; const open = stripOpen || stripHold;
+  s_.classList.toggle('collapsed', !open); if(t_) t_.style.display = open ? 'none' : ''; }
 function moveReorder(gg, y){
   const o = order(), n = o.length, steps = Math.round((gg.reorder.startY - y)/STEP_PX), target = clamp(gg.reorder.startRank + steps, 0, n-1), cur_ = o.indexOf(gg.id);
   if(target === cur_) return;
   o.splice(cur_,1); o.splice(target,0,gg.id); setOrder(o); buzz(8);
-  const rail = $('rail'); if(rail) rail.innerHTML = railHtml(target);
+  renderLayerUi();
   const cap = $('rcap'); if(cap) cap.textContent = target === n-1 ? 'In front' : target === 0 ? 'At the back' : 'Layer ' + (target+1) + ' of ' + n;
   patchBoard(); renderGridLive();
 }
@@ -295,7 +304,7 @@ function begin(){
 }
 board.addEventListener('pointerdown', e => {
   if(!editing) return;
-  if(e.target.closest('.lpill')) return;                                   // its buttons handle themselves
+  if(e.target.closest('.lpill, .ltab, .lclose')) return;                                   // its buttons handle themselves
   const lt = e.target.closest('.lt');
   if(lt){                                                                   // layer strip: select, then drag to reorder
     e.preventDefault(); board.setPointerCapture(e.pointerId); select(lt.dataset.id);
@@ -309,7 +318,7 @@ board.addEventListener('pointerdown', e => {
     e.preventDefault(); board.setPointerCapture(e.pointerId);
     if(id !== selId) select(id);
     ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin(); g.down = {t: performance.now(), x:e.clientX, y:e.clientY, id};
-    if(lmode === 'hold'){ const mine = g; mine.timer = setTimeout(()=>{ if(g === mine && ptrs.size === 1 && !mine.moved) startReorder(mine); }, HOLD_MS); }
+    if(lmode === 'combo'){ const mine = g; mine.timer = setTimeout(()=>{ if(g === mine && ptrs.size === 1 && !mine.moved) startReorder(mine); }, HOLD_MS); }
   } else if((selId || lastId) && ptrs.size === 1){                          // a second finger anywhere joins the pinch
     e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin();
   }
@@ -374,7 +383,8 @@ document.addEventListener('click', e => {
   else if(t.id === 'reset'){ delete mem[key(o)]; store.set(key(o), null); render(); }
   else if(t.dataset.start){ work = TEMPLATES[t.dataset.start](o); selId = null; render(); }
   else if(t.dataset.z && selId){ step(selId, +t.dataset.z); patchBoard(); renderLayerUi(); renderGridLive(); }
-  else if(t.dataset.lm){ lmode = t.dataset.lm; render(); }
+  else if(t.dataset.tab){ stripOpen = !stripOpen; syncStrip(); const h = $('dblhint'); if(h) h.remove(); }
+  else if(t.dataset.lm){ lmode = t.dataset.lm; stripOpen = false; render(); }
 });
 render();
 window.__test = { get lastId(){ return lastId; }, get lastTap(){ return lastTap; }, get g(){ return g; }, order:()=>work?order():null, setLmode:m=>{lmode=m; render();}, get work(){ return work; }, get selId(){ return selId; } };
