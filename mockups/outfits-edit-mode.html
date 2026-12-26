@@ -187,7 +187,7 @@ const editing = () => !!draft;
 function isDirty(){ const a = [...draft.acc].sort().join(), b = [...saved.acc].sort().join(); return a !== b || customised !== !!saved.layout || (customised && JSON.stringify(draft.layout) !== JSON.stringify(currentLayoutFor(saved))); }
 const isBtn = () => flow.startsWith('btn');
 let pickSnap = null;
-const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${cls.includes('wide')?'':I.hat}${draft && draft.acc.size ? 'Accessories' : '+ Accessories'}${draft && draft.acc.size ? `<span class="cnt">${draft.acc.size}</span>` : ''}</button>`;
+const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${cls.includes('wide')?'':I.hat}${draft && draft.acc.size ? 'Edit accessories' : '+ Add accessories'}${cls.includes('wide') ? '' : (draft && draft.acc.size ? `<span class="cnt">${draft.acc.size}</span>` : '')}</button>`;
 function canvasLive(){                       // can the canvas be moved around right now?
   if(!draft) return false;
   if(flow === 'tabs') return tab === 'layout';
@@ -217,7 +217,7 @@ function renderBoard(){
   board.className = 'board' + (live ? ' editing' : '');
   board.innerHTML = `<span class="heart">${I.heart}</span>` + (editing() && !live ? `<span class="editbadge">Preview</span>` : '') +
     idsOf(accIds()).map(id => L[id] ? pieceHtml(id, L[id]) : '').join('') +
-    (live && flow === 'btn-corner' ? `<button class="cpill" data-act="openpicker">${I.hat}Accessories<span class="cnt">${draft.acc.size}</span></button>` : '') + (live ? `<div class="strip ${stripOpen?'':'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen?'style="display:none"':''}>${I.layers}</button>` + (stripOpen ? '' : `<div class="hint" id="hint"><span>Press and hold a piece to reorder</span></div>`) : '');
+    (live && flow === 'btn-corner' ? `<button class="cpill" data-act="openpicker">${I.hat}Accessories<span class="cnt">${draft.acc.size}</span></button>` : '') + (live ? `<div class="strip ${stripOpen?'':'collapsed'}" id="strip"></div><button class="ltab" id="ltab" data-tab="1" aria-label="Layers" ${stripOpen?'style="display:none"':''}>${I.layers}</button>` : '');
   if(live){ renderStrip(); syncStrip(); }
 }
 function patchBoard(){ const L = draft.layout; Object.keys(L).forEach(id => { const el = board.querySelector(`.pc[data-id="${id}"]`), t = L[id]; if(!el) return;
@@ -257,15 +257,14 @@ function startReorder(gg){
   const o = order(); gg.reorder = { startY: ptrs.values().next().value.y, startRank: o.indexOf(gg.id) };
   board.classList.add('reordering'); const el = board.querySelector(`.pc[data-id="${gg.id}"]`); if(el) el.classList.add('lift');
   holdTok++; stripHold = true; holdId = gg.id; syncStrip(); renderStrip();
-  const cap = document.createElement('div'); cap.className = 'rcap'; cap.id = 'rcap'; cap.textContent = 'Slide up or down'; board.appendChild(cap);
   const h = $('hint'); if(h) h.remove(); buzz(18);
 }
-function endReorder(){ board.classList.remove('reordering'); board.querySelectorAll('.pc.lift').forEach(e=>e.classList.remove('lift')); const c = $('rcap'); if(c) c.remove();
+function endReorder(){ board.classList.remove('reordering'); board.querySelectorAll('.pc.lift').forEach(e=>e.classList.remove('lift')); 
   holdId = null; renderStrip(); const tok = ++holdTok; setTimeout(()=>{ if(tok === holdTok){ stripHold = false; syncStrip(); } }, 500); }
 function moveReorder(gg, y){
   const o = order(), n = o.length, steps = Math.round((gg.reorder.startY - y)/STEP_PX), target = clamp(gg.reorder.startRank + steps, 0, n-1), cur = o.indexOf(gg.id);
   if(target === cur) return; o.splice(cur,1); o.splice(target,0,gg.id); setOrder(o); touched(); buzz(8); renderStrip();
-  const cap = $('rcap'); if(cap) cap.textContent = target === n-1 ? 'In front' : target === 0 ? 'At the back' : 'Layer ' + (target+1) + ' of ' + n; patchBoard();
+  patchBoard();
 }
 function begin(){
   if(g && g.timer){ clearTimeout(g.timer); g.timer = 0; } if(board.classList.contains('reordering')) endReorder();
@@ -335,11 +334,11 @@ function render(){
   if(flow === 'tabs'){
     if(!e){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
     else { body = head + `<div class="seg"><button data-tab2="layout" aria-pressed="${tab==='layout'}">Layout</button><button data-tab2="acc" aria-pressed="${tab==='acc'}">Accessories</button></div>` +
-        (tab === 'layout' ? `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}` : accPicker(false));
+        (tab === 'layout' ? `${startChips()}` : accPicker(false));
       foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
   } else if(flow === 'menu'){
     if(step === 'view'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = `<button class="btn sec back" data-act="back">${I.back}Back</button><button class="btn" data-act="edit">${I.pen}Edit</button>`; }
-    else if(step === 'layout'){ body = head + `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>${startChips()}`; foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
+    else if(step === 'layout'){ body = head + `${startChips()}`; foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
     else if(step === 'acc'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn sec" data-act="cancel">Cancel</button><button class="btn" data-act="save">Save</button>`; }
     if(step === 'view' || step === 'menu'){ sheet = `<div class="scrim ${step==='menu'?'open':''}" data-act="closemenu"></div><div class="sheet ${step==='menu'?'open':''}"><div class="grip"></div>
         <button class="opt" data-act="pick-layout">${I.move}<div><b>Arrange layout</b><span>Move, resize and reorder the pieces</span></div></button>
@@ -351,7 +350,7 @@ function render(){
     else if(step === 'confirm'){ body = head + `<div class="list">${pieceRows()}</div>`; foot = ''; sheet = `<div class="scrim open"></div><div class="dlg"><b>Leave without saving?</b><span>Your changes won't be saved.</span><div class="dbtn"><button class="btn sec" data-act="stay">Keep editing</button><button class="btn" data-act="cancel">Leave</button></div></div>`; }
     else if(step === 'picker'){ body = `<div class="title">Add accessories</div><div class="card" style="padding:12px">${accPicker(false)}</div>`; foot = `<button class="btn sec back" data-act="pickcancel">${I.back}Back</button><button class="btn" data-act="pickdone">Done</button>`; }
     else {
-      const help = `<p class="help">Drag, pinch and twist. Press and hold a piece to change its layer.</p>`;
+      const help = '';
       if(flow === 'btn-corner'){ body = head + help + startChips(); foot = doneFoot; }
       else if(flow === 'btn-foot'){ body = head + help + startChips(); foot = `<button class="btn sec back" data-act="exit">${I.back}Back</button>${accBtn('btn sec wide')}<button class="btn" data-act="save">Save</button>`; }
       else if(flow === 'btn-bar'){ body = head + `<div class="bar">${accBtn('barbtn')}</div>` + help + startChips(); foot = doneFoot; }

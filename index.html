@@ -1079,6 +1079,47 @@
   }
   .outfit-page-card .outfit-page-flat{margin-bottom:10px;}
   .outfit-page-card .outfit-page-list{margin-bottom:0;}
+
+  /* Arranging an outfit: the picture is a board the pieces sit on, each at its
+     own place, size and turn. Whatever sticks out past the edge is cut off,
+     here and on the cards. */
+  .lboard{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;flex:none;}
+  .lboard.editing{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .lpc{position:absolute;aspect-ratio:1/1;pointer-events:none;}
+  .lpc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none;border-radius:0;}
+  .lpc .no-photo-mini{width:100%;height:100%;}
+  .lboard.reordering .lpc:not(.lift){opacity:.4;transition:opacity .15s;}
+  .lpc.lift img{transform:scale(1.06);transition:transform .15s;}
+  .lay-strip{
+    position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:300;
+    display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:14px;
+    background:rgba(247,245,241,.96);box-shadow:var(--shadow-btn);touch-action:none;
+    transition:transform .2s cubic-bezier(.32,.72,0,1),opacity .2s;
+  }
+  .lay-strip.collapsed{transform:translate(-130%,-50%);opacity:0;pointer-events:none;}
+  .lay-close{height:22px;border:0;border-radius:8px;background:transparent;color:var(--ink-soft);font:600 20px/1 'Figtree',sans-serif;cursor:pointer;padding:0 0 3px;}
+  .lay-tab{
+    position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:300;
+    width:26px;height:64px;border:0;border-radius:0 14px 14px 0;padding:0;
+    background:rgba(247,245,241,.96);color:var(--ink);box-shadow:var(--shadow-btn);
+    display:grid;place-items:center;cursor:pointer;
+  }
+  .lay-tab svg{width:18px;height:18px;}
+  .lay-t{width:40px;height:40px;border-radius:9px;background:var(--page);border:2px solid transparent;display:grid;place-items:center;cursor:grab;}
+  .lay-t img{width:34px;height:34px;object-fit:contain;pointer-events:none;}
+  .lay-t span{font-size:10px;color:var(--ink-soft);pointer-events:none;}
+  .lay-t.sel{border-color:var(--accent);background:#fff;}
+  .lay-t.drag{transform:scale(1.08);box-shadow:var(--shadow-btn);}
+  /* A way to begin from, not a setting: pressed once, it lays the pieces out. */
+  .lay-start{display:flex;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
+  .lay-start::-webkit-scrollbar{display:none;}
+  .lay-start-label{flex:none;font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+  .lay-reset{margin-left:auto;color:var(--ink-soft);}
+  .lay-chip{flex:none;width:auto;min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);}
+  /* The accessories button between Back and Save: offered, not the main act. */
+  .sheet-footer.pagebar .sheet-footer-actions .btn.quiet{
+    flex:none;background:var(--surface);color:var(--ink);padding:0 16px;
+  }
   .outfit-page-list .outfit-piece-row{padding:8px 4px;}
   .outfit-page-list{margin-bottom:12px;}
   /* The capsule's name and line are the first thing in its card, above the
@@ -1601,6 +1642,9 @@
     min-height:340px;
   }
   .hero-feature .hero-spaces{flex:1;min-height:0;}
+  /* The picture keeps its shape and is as big as the card allows. */
+  .hero-board{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size;}
+  .hero-board .lboard{width:min(100cqw, 100cqh * 360 / 394);}
   /* The padlock on the card shows state only; tapping it opens the popup
      like the rest of the card. */
   .hero-badge{
@@ -3365,6 +3409,7 @@ function showSheetBackdrop(which){
 
 function hideAllSheets(){
   cancelCardTurn();
+  lay = null;
   SHEET_BACKDROPS.forEach(id =>
     document.getElementById(id)?.classList.remove('open'));
   document.getElementById('outfit-page')?.classList.remove('open');
@@ -5070,6 +5115,9 @@ function outfitLayout(combo){
 }
 
 function outfitThumbsHtml(combo){
+  // Arranged by hand: the picture you made, not the automatic rows.
+  const stored = layoutsAvailable ? layoutFor(combo.key || comboKey(combo)) : null;
+  if(stored) return layBoardHtml(combo, layoutWithDefaults(stored, combo), false);
   const cell = p => p.photo
     ? `<img class="${shelfForItem(p) === 'Shorts' ? 'is-shorts' : ''}" src="${esc(p.photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy" decoding="async">`
     : `<div class="no-photo-mini">${esc(p.name)}</div>`;
@@ -5303,23 +5351,531 @@ function wireSheetScrollLock(){
   }).observe(layer, { attributes:true, attributeFilter:['class'] });
 }
 
+// ---- Outfit layouts ------------------------------------------------------
+//
+// An outfit is drawn automatically, as worn, until you arrange it yourself.
+// A layout is where each piece sits on the picture: a centre (x, y as a share
+// of the picture), a size (s, a share of its width), a turn (r, degrees) and
+// a place in the pile (z). It belongs to the combination, like accessories do,
+// so the same outfit looks the same wherever you meet it.
+//
+// A combination with no layout has no row, and keeps drawing as it always has.
+// Pieces put on after a layout was made have no spot in it, so they take a
+// default one on top; pieces taken off are simply not drawn.
+let layoutsAvailable = false;
+let outfitLayouts = {};   // combo_key -> { pieceId: { x, y, s, r, z } }
+
+const LAY_W = 360, LAY_H = 394;
+
+function layoutFor(key){ return outfitLayouts[key] || null; }
+
+function layRect(r, z){
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2, s: Math.min(r.w / 100, r.h / 100 * LAY_H / LAY_W), r: r.rot || 0, z };
+}
+
+// Who is who on the picture. One hat goes on top; anything else you have put
+// on goes along the foot.
+function layRoles(combo){
+  const extras = comboExtras(combo);
+  const hats = extras.filter(isHat);
+  const dress = combo.base === 'dress';
+  return {
+    dress,
+    top: dress ? null : (combo.top || null),
+    bottom: (dress ? combo.dress : combo.bottom) || null,
+    layers: (dress ? [combo.jacket, combo.jumper] : [combo.jacket, combo.jumper, combo.overtop]).filter(Boolean),
+    hat: hats[0] || null,
+    feet: extras.filter(p => !isHat(p)).concat(hats.slice(1))
+  };
+}
+
+const LAY_TEMPLATES = {
+  // Rows, as the card has always stacked them.
+  stacked(R){
+    const rows = [];
+    if(R.hat) rows.push({ ps:[R.hat], h:13 });
+    if(R.layers.length) rows.push({ ps:R.layers, h:21 });
+    if(R.top) rows.push({ ps:[R.top], h:23 });
+    if(R.bottom) rows.push({ ps:[R.bottom], h:R.dress ? 52 : 30 });
+    if(R.feet.length) rows.push({ ps:R.feet, h:14 });
+    const k = 96 / (rows.reduce((a, r) => a + r.h, 0) || 1);
+    let y = 2; const out = {};
+    rows.forEach(row => {
+      const h = row.h * k, w = Math.min(100 / row.ps.length, row.ps.length > 1 ? 36 : 56);
+      row.ps.forEach((p, i) => {
+        const cx = row.ps.length === 1 ? 50 : 50 + (i - (row.ps.length - 1) / 2) * (w + 2);
+        out[p.id] = layRect({ x:cx - w/2, y, w, h }, 1);
+      });
+      y += h;
+    });
+    return out;
+  },
+  // The clothes on the left, the rest on a shelf down the right.
+  shelf(R){
+    const side = [R.hat].concat(R.layers, R.feet).filter(Boolean), out = {};
+    const bw = side.length ? 62 : 100;
+    if(R.dress && R.bottom) out[R.bottom.id] = layRect({ x:4, y:3, w:bw - 8, h:94 }, 1);
+    else {
+      if(R.top) out[R.top.id] = layRect({ x:2, y:2, w:bw - 4, h:50 }, 2);
+      if(R.bottom) out[R.bottom.id] = layRect({ x:6, y:44, w:bw - 12, h:54 }, 1);
+    }
+    const n = side.length, y0 = 13, avail = 98 - y0, gap = 2;
+    const h = Math.min(29, (avail - gap * (n - 1)) / (n || 1));
+    const st = y0 + (avail - (h * n + gap * (n - 1))) / 2;
+    side.forEach((p, i) => { out[p.id] = layRect({ x:bw + 1.5, y:st + i * (h + gap), w:100 - bw - 3, h }, 1); });
+    return out;
+  },
+  // Worn order, overlapped a little, a spot for each role.
+  flat(R){
+    const y0 = R.hat ? 13 : 3, out = {};
+    if(R.hat) out[R.hat.id] = layRect({ x:37, y:0, w:26, h:20, rot:3 }, 5);
+    if(R.dress && R.bottom){
+      out[R.bottom.id] = layRect({ x:20, y:y0 - 2, w:60, h:100 - y0 }, 2);
+      R.layers.forEach((p, i) => { out[p.id] = layRect(i === 0 ? { x:58, y:y0 + 2, w:42, h:42, rot:5 } : { x:0, y:y0 + 4, w:42, h:38, rot:-5 }, 1); });
+    } else {
+      const l = R.layers.length, tx = l === 1 ? 4 : 22, tw = l === 1 ? 54 : 56;
+      if(l === 1) out[R.layers[0].id] = layRect({ x:40, y:y0, w:58, h:48, rot:4 }, 1);
+      if(l >= 2){
+        out[R.layers[0].id] = layRect({ x:0, y:y0 + 1, w:44, h:42, rot:-5 }, 1);
+        out[R.layers[1].id] = layRect({ x:56, y:y0 + 1, w:44, h:42, rot:5 }, 1);
+      }
+      if(R.top) out[R.top.id] = layRect({ x:tx, y:y0, w:tw, h:44, rot:-2 }, 3);
+      if(R.bottom) out[R.bottom.id] = layRect({ x:28, y:y0 + 30, w:46, h:100 - (y0 + 30) - 1, rot:1 }, 2);
+    }
+    R.feet.forEach((p, i) => {
+      out[p.id] = layRect(i === 0 ? { x:1, y:70, w:32, h:28, rot:-4 } : i === 1 ? { x:68, y:72, w:30, h:26, rot:4 } : { x:68, y:50, w:28, h:22, rot:3 }, 4);
+    });
+    return out;
+  }
+};
+
+// Piles are kept as ranks, 1 at the back.
+function layRank(L){
+  Object.keys(L).sort((a, b) => L[a].z - L[b].z).forEach((id, i) => { L[id].z = i + 1; });
+  return L;
+}
+
+function autoLayout(combo, name){
+  const out = LAY_TEMPLATES[name || 'flat'](layRoles(combo));
+  // Anything a template had no spot for still has to be somewhere.
+  comboPieces(combo).forEach((p, i) => {
+    if(!out[p.id]) out[p.id] = { x:50, y:50 + i % 3 * 4, s:.3, r:0, z:9 };
+  });
+  return layRank(out);
+}
+
+// A stored layout, made to fit the pieces the outfit has now.
+function layoutWithDefaults(stored, combo){
+  const pieces = comboPieces(combo), out = {};
+  let z = Math.max(0, ...Object.values(stored).map(t => t.z || 0));
+  let def = null;
+  pieces.forEach(p => {
+    if(stored[p.id]) out[p.id] = Object.assign({}, stored[p.id]);
+    else {
+      def = def || autoLayout(combo, 'flat');
+      out[p.id] = Object.assign({}, def[p.id], { z: ++z });
+    }
+  });
+  return out;
+}
+
+function layPieceHtml(p, t){
+  return `<div class="lpc" data-id="${esc(p.id)}" style="left:${t.x}%;top:${t.y}%;width:${t.s * 100}%;z-index:${t.z};transform:translate(-50%,-50%) rotate(${t.r}deg)">${
+    p.photo
+      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" decoding="async" draggable="false">`
+      : `<div class="no-photo-mini">${esc(p.name)}</div>`}</div>`;
+}
+
+function layBoardHtml(combo, L, editing){
+  return `<div class="lboard${editing ? ' editing' : ''}"${editing ? ' id="lay-board"' : ''}>${
+    comboPieces(combo).filter(p => L[p.id]).map(p => layPieceHtml(p, L[p.id])).join('')}${editing ? layStripHtml() : ''}</div>`;
+}
+
+// ---- Arranging one -------------------------------------------------------
+let lay = null;   // { key, draft, base, touched, selId, lastId, stripOpen, stripHold, holdId, holdTok }
+const layPtrs = new Map();
+let layG = null;
+const LAY_HOLD_MS = 380, LAY_STEP_PX = 44;
+const LAY_REACH = [12, 24, 34];
+const LAY_ANGLES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Math.PI / 4);
+const LAY_LAYERS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg>';
+
+function layDirty(){ return Boolean(lay) && lay.touched && JSON.stringify(lay.draft) !== lay.base; }
+function layBoard(){ return document.getElementById('lay-board'); }
+const layClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function startLayoutEdit(key){
+  const combo = comboForKey(key);
+  if(!combo) return;
+  const stored = layoutFor(key);
+  const draft = stored ? layoutWithDefaults(stored, combo) : autoLayout(combo, 'flat');
+  lay = { key, draft, base: JSON.stringify(draft), touched:false, selId:null, lastId:null,
+          stripOpen:false, stripHold:false, holdId:null, holdTok:0 };
+  drawOutfitPage(key);
+}
+
+// Accessories are changed on their own page, and the picture comes back with
+// whatever is on the outfit now.
+function layReconcile(combo){
+  const ids = comboPieces(combo).map(p => p.id), d = lay.draft;
+  let changed = false, z = Math.max(0, ...Object.values(d).map(t => t.z));
+  let def = null;
+  ids.forEach(id => {
+    if(d[id]) return;
+    def = def || autoLayout(combo, 'flat');
+    d[id] = Object.assign({}, def[id], { z: ++z });
+    changed = true;
+  });
+  Object.keys(d).forEach(id => { if(!ids.includes(id)){ delete d[id]; changed = true; } });
+  if(changed && !lay.touched) lay.base = JSON.stringify(d);
+}
+
+function layApplyTemplate(name){
+  const combo = comboForKey(lay.key);
+  if(!combo) return;
+  lay.draft = autoLayout(combo, name);
+  lay.touched = true; lay.selId = lay.lastId = null;
+  drawOutfitPage(lay.key);
+}
+
+// Back to drawing it automatically: the preview is the starting layout, and
+// saving it as it is takes the row away.
+function layReset(){
+  const combo = comboForKey(lay.key);
+  if(!combo) return;
+  lay.draft = autoLayout(combo, 'flat');
+  lay.resetBase = JSON.stringify(lay.draft);
+  lay.touched = true; lay.selId = lay.lastId = null;
+  drawOutfitPage(lay.key);
+}
+
+function layExit(){
+  const key = lay && lay.key;
+  lay = null;
+  layPtrs.clear(); layG = null;
+  if(key) drawOutfitPage(key);
+}
+
+function layBack(){
+  if(!lay) return goBackFromSheet();
+  if(layDirty()){ askToLeave('layout', layExit); return; }
+  layExit();
+}
+
+async function saveLayoutEdit(){
+  if(!lay) return;
+  if(!layDirty()){ layExit(); return; }
+  const key = lay.key;
+  if(lay.resetBase && JSON.stringify(lay.draft) === lay.resetBase){
+    const btn = document.getElementById('lay-save');
+    if(btn) btn.disabled = true;
+    const { error } = await client().from('outfit_layouts').delete().eq('combo_key', key);
+    if(btn) btn.disabled = false;
+    if(error) return dbFail(error, 'Could not save that — check connection');
+    delete outfitLayouts[key];
+    layExit();
+    if(appMode === 'saved') renderSavedOutfits();
+    else { renderOutfits(); renderHero(); }
+    return;
+  }
+  const L = {};
+  Object.keys(lay.draft).forEach(id => {
+    const t = lay.draft[id];
+    L[id] = { x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, s: Math.round(t.s * 1000) / 1000, r: Math.round(t.r * 10) / 10, z: t.z };
+  });
+  const btn = document.getElementById('lay-save');
+  if(btn) btn.disabled = true;
+  const { error } = await client().from('outfit_layouts').upsert(
+    { combo_key: key, layout: L, updated_at: new Date().toISOString() }, { onConflict: 'combo_key' });
+  if(btn) btn.disabled = false;
+  if(error) return dbFail(error, 'Could not save that — check connection');
+  outfitLayouts[key] = L;
+  layExit();
+  // The same outfit is a card on whichever page it was opened from.
+  if(appMode === 'saved') renderSavedOutfits();
+  else { renderOutfits(); renderHero(); }
+}
+
+function layOrder(){ return Object.keys(lay.draft).sort((a, b) => lay.draft[a].z - lay.draft[b].z); }
+function laySetOrder(ids){ ids.forEach((id, i) => { lay.draft[id].z = i + 1; }); }
+
+function layStripInner(){
+  return `<button class="lay-close" type="button" aria-label="Close layers">‹</button>` +
+    layOrder().slice().reverse().map(id => {
+      const p = pieceById(id);
+      return `<div class="lay-t${id === lay.selId ? ' sel' : ''}${id === lay.holdId ? ' drag' : ''}" data-id="${esc(id)}">${
+        p && p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" draggable="false">` : `<span>${esc(p ? p.name.slice(0, 2) : '')}</span>`}</div>`;
+    }).join('');
+}
+function layStripHtml(){
+  const open = lay.stripOpen || lay.stripHold;
+  return `<div class="lay-strip${open ? '' : ' collapsed'}" id="lay-strip">${layStripInner()}</div>` +
+    `<button class="lay-tab" id="lay-tab" type="button" aria-label="Layers"${open ? ' style="display:none"' : ''}>${LAY_LAYERS_ICON}</button>`;
+}
+function layRenderStrip(){ const s = document.getElementById('lay-strip'); if(s) s.innerHTML = layStripInner(); }
+function laySyncStrip(){
+  const s = document.getElementById('lay-strip'), t = document.getElementById('lay-tab');
+  if(!s) return;
+  const open = lay.stripOpen || lay.stripHold;
+  s.classList.toggle('collapsed', !open);
+  if(t) t.style.display = open ? 'none' : '';
+}
+function layPatch(){
+  const board = layBoard(); if(!board) return;
+  Object.keys(lay.draft).forEach(id => {
+    const el = board.querySelector(`.lpc[data-id="${CSS.escape(id)}"]`), t = lay.draft[id];
+    if(!el) return;
+    el.style.left = t.x + '%'; el.style.top = t.y + '%'; el.style.width = t.s * 100 + '%';
+    el.style.zIndex = t.z; el.style.transform = `translate(-50%,-50%) rotate(${t.r}deg)`;
+  });
+}
+function laySelect(id){ lay.selId = id; if(id) lay.lastId = id; layRenderStrip(); }
+
+// Whether a point on a piece is on the garment rather than the clear margin
+// round it. Read from a copy of the photo loaded for the purpose; if the
+// photo cannot be read that way, the whole box counts.
+const layAlpha = new Map();
+function layAlphaFor(src){
+  let c = layAlpha.get(src);
+  if(c) return c;
+  c = { state:'loading' }; layAlpha.set(src, c);
+  const im = new Image();
+  im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
+  im.onload = () => {
+    try{
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      const x = cv.getContext('2d', { willReadFrequently:true }); x.drawImage(im, 0, 0); x.getImageData(0, 0, 1, 1);
+      c.x = x; c.w = cv.width; c.h = cv.height; c.state = 'ready';
+    }catch(e){ c.state = 'fail'; }
+  };
+  im.onerror = () => { c.state = 'fail'; };
+  im.src = src;
+  return c;
+}
+function layAlphaAt(src, u, v){
+  const c = layAlphaFor(src);
+  if(c.state !== 'ready') return 255;
+  const k = Math.min(1 / c.w, 1 / c.h), iw = c.w * k, ih = c.h * k;
+  const px = (u - (1 - iw) / 2) / iw, py = (v - (1 - ih) / 2) / ih;
+  if(px < 0 || px > 1 || py < 0 || py > 1) return 0;
+  try{ return c.x.getImageData(Math.min(c.w - 1, px * c.w | 0), Math.min(c.h - 1, py * c.h | 0), 1, 1).data[3]; }
+  catch(e){ return 255; }
+}
+function layOpaqueAt(el, cx, cy){
+  const id = el.dataset.id, b = el.getBoundingClientRect(), side = el.offsetWidth;
+  const mx = b.left + b.width / 2, my = b.top + b.height / 2, r = -lay.draft[id].r * Math.PI / 180;
+  const dx = cx - mx, dy = cy - my;
+  const lx = dx * Math.cos(r) - dy * Math.sin(r), ly = dx * Math.sin(r) + dy * Math.cos(r);
+  const u = lx / side + .5, v = ly / side + .5;
+  if(u < 0 || u > 1 || v < 0 || v > 1) return false;
+  const img = el.querySelector('img');
+  return img ? layAlphaAt(img.getAttribute('src'), u, v) > 24 : true;
+}
+// Topmost first; a near miss on the garment still counts, so a thumb does not
+// have to be exact.
+function layHit(cx, cy){
+  const board = layBoard();
+  const els = [...board.querySelectorAll('.lpc')].sort((a, b) => lay.draft[b.dataset.id].z - lay.draft[a.dataset.id].z);
+  for(const el of els) if(layOpaqueAt(el, cx, cy)) return el.dataset.id;
+  for(const rad of LAY_REACH) for(const el of els) for(const a of LAY_ANGLES)
+    if(layOpaqueAt(el, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)) return el.dataset.id;
+  return null;
+}
+
+function layBegin(){
+  if(layG && layG.timer){ clearTimeout(layG.timer); layG.timer = 0; }
+  const board = layBoard();
+  if(board.classList.contains('reordering')) layEndReorder();
+  const target = lay.selId || lay.lastId;
+  if(!target || !lay.draft[target]){ layG = null; return; }
+  if(!lay.selId) laySelect(target);
+  const pts = [...layPtrs.values()];
+  layG = { id:target, t0:Object.assign({}, lay.draft[target]), n:pts.length, p0:pts.map(p => ({ x:p.x, y:p.y })), moved:false };
+  if(pts.length >= 2){
+    const [a, b] = pts;
+    layG.d0 = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    layG.a0 = Math.atan2(b.y - a.y, b.x - a.x);
+    layG.m0 = { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 };
+  }
+}
+
+// Press and hold a piece, then slide up or down: forward or back through the
+// pile. The strip slides out for the length of it.
+function layStartReorder(g){
+  const o = layOrder();
+  g.reorder = { startY: layPtrs.values().next().value.y, startRank: o.indexOf(g.id) };
+  layBoard().classList.add('reordering');
+  const el = layBoard().querySelector(`.lpc[data-id="${CSS.escape(g.id)}"]`); if(el) el.classList.add('lift');
+  lay.holdTok++; lay.stripHold = true; lay.holdId = g.id;
+  laySyncStrip(); layRenderStrip();
+  try{ navigator.vibrate && navigator.vibrate(18); }catch(e){}
+}
+function layEndReorder(){
+  const board = layBoard();
+  if(board){ board.classList.remove('reordering'); board.querySelectorAll('.lpc.lift').forEach(e => e.classList.remove('lift')); }
+  lay.holdId = null; layRenderStrip();
+  const tok = ++lay.holdTok, mine = lay;
+  setTimeout(() => { if(lay === mine && tok === lay.holdTok){ lay.stripHold = false; laySyncStrip(); } }, 500);
+}
+function layMoveReorder(g, y){
+  const o = layOrder(), n = o.length;
+  const steps = Math.round((g.reorder.startY - y) / LAY_STEP_PX);
+  const target = layClamp(g.reorder.startRank + steps, 0, n - 1), cur = o.indexOf(g.id);
+  if(target === cur) return;
+  o.splice(cur, 1); o.splice(target, 0, g.id); laySetOrder(o);
+  lay.touched = true;
+  try{ navigator.vibrate && navigator.vibrate(8); }catch(e){}
+  layRenderStrip(); layPatch();
+}
+
+function layBind(){
+  const board = layBoard();
+  if(!board) return;
+  layPtrs.clear(); layG = null;
+  board.querySelectorAll('.lpc img').forEach(im => layAlphaFor(im.getAttribute('src')));
+  board.addEventListener('contextmenu', e => e.preventDefault());
+
+  board.addEventListener('click', e => {
+    if(e.target.closest('.lay-tab, .lay-close')){ lay.stripOpen = !lay.stripOpen; laySyncStrip(); }
+  });
+
+  board.addEventListener('pointerdown', e => {
+    if(e.target.closest('.lay-tab, .lay-close')) return;
+    const lt = e.target.closest('.lay-t');
+    if(lt){
+      e.preventDefault(); board.setPointerCapture(e.pointerId);
+      laySelect(lt.dataset.id); layPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      layG = { mode:'strip', id:lt.dataset.id };
+      const el = board.querySelector(`.lay-t[data-id="${CSS.escape(lt.dataset.id)}"]`); if(el) el.classList.add('drag');
+      return;
+    }
+    if(e.target.closest('.lay-strip')) return;
+    if(layPtrs.size === 0){
+      const id = layHit(e.clientX, e.clientY);
+      e.preventDefault(); board.setPointerCapture(e.pointerId);
+      layPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      if(!id){ layG = { empty:true, moved:false, down:{ t:performance.now(), x:e.clientX, y:e.clientY } }; return; }
+      if(id !== lay.selId) laySelect(id);
+      layBegin();
+      layG.down = { t:performance.now(), x:e.clientX, y:e.clientY, id };
+      const mine = layG;
+      mine.timer = setTimeout(() => { if(layG === mine && layPtrs.size === 1 && !mine.moved) layStartReorder(mine); }, LAY_HOLD_MS);
+    } else if((lay.selId || lay.lastId) && layPtrs.size === 1){
+      // A second finger anywhere pinches and twists the last piece touched.
+      e.preventDefault(); board.setPointerCapture(e.pointerId);
+      layPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      layBegin();
+    }
+  });
+
+  board.addEventListener('pointermove', e => {
+    if(!layPtrs.has(e.pointerId) || !layG) return;
+    layPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    const g = layG;
+    if(g.empty){ if(Math.hypot(e.clientX - g.down.x, e.clientY - g.down.y) > 6) g.moved = true; return; }
+    if(g.mode === 'strip'){
+      const strip = document.getElementById('lay-strip'); if(!strip) return;
+      const its = [...strip.querySelectorAll('.lay-t')], first = its[0].getBoundingClientRect(), slot = first.height + 4;
+      const idx = layClamp(Math.floor((e.clientY - first.top) / slot), 0, its.length - 1);
+      const o = layOrder().reverse(), cur = o.indexOf(g.id);
+      if(idx !== cur){
+        o.splice(cur, 1); o.splice(idx, 0, g.id); laySetOrder(o.reverse());
+        lay.touched = true; layRenderStrip();
+        const el = strip.querySelector(`.lay-t[data-id="${CSS.escape(g.id)}"]`); if(el) el.classList.add('drag');
+        layPatch();
+      }
+      return;
+    }
+    if(g.reorder){ layMoveReorder(g, e.clientY); return; }
+    const rect = board.getBoundingClientRect(), t = lay.draft[g.id], pts = [...layPtrs.values()];
+    if(pts.length === 1 && g.n === 1){
+      const dx = pts[0].x - g.p0[0].x, dy = pts[0].y - g.p0[0].y;
+      if(Math.hypot(dx, dy) > 6){ g.moved = true; if(g.timer){ clearTimeout(g.timer); g.timer = 0; } }
+      t.x = layClamp(g.t0.x + dx / rect.width * 100, 0, 100);
+      t.y = layClamp(g.t0.y + dy / rect.height * 100, 0, 100);
+      lay.touched = true;
+    } else if(pts.length >= 2 && g.n >= 2){
+      g.moved = true;
+      const [a, b] = pts, d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const m = { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 };
+      t.s = layClamp(g.t0.s * d / g.d0, .1, 1);
+      t.r = Math.round((g.t0.r + (ang - g.a0) * 180 / Math.PI) * 10) / 10;
+      t.x = layClamp(g.t0.x + (m.x - g.m0.x) / rect.width * 100, 0, 100);
+      t.y = layClamp(g.t0.y + (m.y - g.m0.y) / rect.height * 100, 0, 100);
+      lay.touched = true;
+    }
+    layPatch();
+  });
+
+  const up = e => {
+    if(!layPtrs.has(e.pointerId)) return;
+    layPtrs.delete(e.pointerId);
+    const was = layG;
+    if(was && was.timer){ clearTimeout(was.timer); was.timer = 0; }
+    if(was && was.reorder) layEndReorder();
+    board.querySelectorAll('.lay-t.drag').forEach(x => { if(x.dataset.id !== lay.holdId) x.classList.remove('drag'); });
+    if(was && was.mode === 'strip'){ layG = null; layRenderStrip(); return; }
+    if(was && was.empty){
+      layG = null;
+      // A tap on empty space lets go of the piece.
+      if(!was.moved && !layPtrs.size && performance.now() - was.down.t < 400 && lay.selId) laySelect(null);
+      return;
+    }
+    if(layPtrs.size) layBegin(); else layG = null;
+  };
+  board.addEventListener('pointerup', up);
+  board.addEventListener('pointercancel', up);
+
+  board.addEventListener('wheel', e => {
+    const id = lay.selId || lay.lastId;
+    if(!id) return;
+    e.preventDefault();
+    const t = lay.draft[id];
+    if(e.altKey) t.r += e.deltaY * .15; else t.s = layClamp(t.s * Math.exp(-e.deltaY * .0015), .1, 1);
+    lay.touched = true; layPatch();
+  }, { passive:false });
+}
+
+function layStartHtml(){
+  return `<div class="lay-start"><span class="lay-start-label">Start from</span>${
+    [['stacked', 'Stacked'], ['shelf', 'Shelf'], ['flat', 'Flat-lay']].map(([k, n]) =>
+      `<button class="btn lay-chip" type="button" onclick="layApplyTemplate('${k}')">${n}</button>`).join('')}${
+    layoutFor(lay.key) ? `<button class="btn lay-chip lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : ''}</div>`;
+}
+
 // Drawing it is separate from arriving at it, as with the piece sheet: the
 // trail redraws it when you come back from a piece or the accessories.
 function drawOutfitPage(key){
   const combo = comboForKey(key);
   const layer = document.getElementById('outfit-page');
-  if(!combo || !layer){ closeModal(); return; }
+  if(!combo || !layer){ lay = null; closeModal(); return; }
+  // Arranging belongs to one outfit; a page for another starts plain.
+  if(lay && lay.key !== key) lay = null;
+  if(lay) layReconcile(combo);
+  const arranging = Boolean(lay);
   const worn = extrasFor(key).length;
+  const extrasLabel = worn ? 'Edit accessories' : '+ Add accessories';
+  const extrasOpen = `onclick='openOutfitExtrasPicker(${JSON.stringify(key)})'`;
+  let actions = '';
+  if(arranging){
+    actions = (extrasAvailable ? `<button class="btn quiet" type="button" id="outfit-page-extras" ${extrasOpen}>${extrasLabel}</button>` : '') +
+      `<button class="btn" type="button" id="lay-save" onclick="saveLayoutEdit()">Save</button>`;
+  } else if(layoutsAvailable){
+    actions = `<button class="btn" type="button" id="outfit-page-edit" onclick='startLayoutEdit(${JSON.stringify(key)})'>Edit</button>`;
+  } else if(extrasAvailable){
+    actions = `<button class="btn" type="button" id="outfit-page-extras" ${extrasOpen}>${extrasLabel}</button>`;
+  }
   layer.dataset.key = 'outfit:' + key;
   layer.innerHTML = `
     <div class="outfit-page-inner">
       <div class="modal-body has-footer outfit-page-body">
         <div class="outfit-page-card">
         <div class="outfit-page-flat">
-          ${faveHeartHtml(key)}
-          <div class="outfit-thumbs">${outfitThumbsHtml(combo)}</div>
+          ${arranging
+            ? layBoardHtml(combo, lay.draft, true)
+            : `${faveHeartHtml(key)}<div class="outfit-thumbs">${outfitThumbsHtml(combo)}</div>`}
         </div>
-        <div class="outfit-page-list">
+        ${arranging ? layStartHtml() : `<div class="outfit-page-list">
         ${comboPieces(combo).map(p => `
           <div class="outfit-piece-row tappable"
                onclick='openPieceSheet(${JSON.stringify(p.id)})'>
@@ -5330,23 +5886,23 @@ function drawOutfitPage(key){
             <span class="piece-go" aria-hidden="true">›</span>
           </div>
         `).join('')}
+        </div>`}
         </div>
-        </div>
-        ${inspoSectionHtml(key, combo)}
+        ${arranging ? '' : inspoSectionHtml(key, combo)}
       </div>
       <div class="sheet-footer split pagebar outfit-page-bar">
         <div class="sheet-footer-inner">
-          <button class="btn secondary" type="button" id="outfit-page-back" onclick="goBackFromSheet()">
+          <button class="btn secondary" type="button" id="outfit-page-back" onclick="${arranging ? 'layBack()' : 'goBackFromSheet()'}">
             <svg class="back-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
-          <div class="sheet-footer-actions">
-            ${extrasAvailable ? `<button class="btn" type="button" id="outfit-page-extras" onclick='openOutfitExtrasPicker(${JSON.stringify(key)})'>${worn ? 'Edit accessories' : '+ Add accessories'}</button>` : ''}
-          </div>
+          <div class="sheet-footer-actions">${actions}</div>
         </div>
       </div>
     </div>`;
-  // A card until it unfolds: pushed down it goes back, like Back does.
-  allowSheetDrag(goBackFromSheet);
+  // A card until it unfolds: pushed down it goes back, like Back does. Not
+  // while arranging, when a finger on the picture is for the picture.
+  allowSheetDrag(arranging ? null : goBackFromSheet);
+  if(arranging) layBind();
 }
 
 // A capsule as a page: its name and line, and its pieces as a list, each a
@@ -5424,6 +5980,9 @@ function renderHero(){
       : 'More combos';
     gt.style.display = 'flex';
   }
+  // Arranged by hand, the card shows that picture instead of the spaces; the
+  // popup still has the spaces, because that is where the locks are.
+  const arranged = layoutsAvailable ? layoutFor(key) : null;
   // On the page it is an ordinary outfit card, larger and lifted, with the
   // padlocks showing. Any tap on it opens the popup.
   morphHtml(host, `
@@ -5432,9 +5991,11 @@ function renderHero(){
          onclick="openHeroPopup()"
          onkeydown="if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); openHeroPopup(); }">
       ${faveHeartHtml(key)}
-      ${heroDressingHtml(c, 'hats')}
+      ${arranged
+        ? `<div class="hero-board">${layBoardHtml(c, layoutWithDefaults(arranged, c), false)}</div>`
+        : `${heroDressingHtml(c, 'hats')}
       <div class="hero-spaces">${heroRowsHtml(c, true)}</div>
-      ${heroDressingHtml(c, 'extras')}
+      ${heroDressingHtml(c, 'extras')}`}
     </div>`);
   // In the popup the spaces are live.
   const body = document.getElementById('hero-pop-body');
@@ -7791,10 +8352,11 @@ async function fetchCapsuleRows(db){
 
 async function loadAll(){
   const db = client();
-  const [itemsRes, outfitsRes, extrasRes, inspoRes, capsuleRows] = await Promise.all([
+  const [itemsRes, outfitsRes, extrasRes, layoutsRes, inspoRes, capsuleRows] = await Promise.all([
     db.from('items').select('*').order('created_at', { ascending: true }),
     db.from('saved_outfits').select('*').is('archived_at', null).order('created_at', { ascending: true }),
     db.from('outfit_extras').select('combo_key, extra_ids'),
+    db.from('outfit_layouts').select('combo_key, layout'),
     db.from('outfit_inspo').select('*').is('archived_at', null).order('created_at', { ascending: true }),
     fetchCapsuleRows(db)
   ]);
@@ -7819,6 +8381,16 @@ async function loadAll(){
   if(extrasAvailable){
     (extrasRes.data || []).forEach(r => {
       if((r.extra_ids || []).length) outfitExtras[r.combo_key] = r.extra_ids;
+    });
+  }
+
+  // Layouts the same way: until supabase/add-outfit-layouts.sql has been run
+  // the page keeps its accessories button and nothing offers to arrange.
+  layoutsAvailable = !layoutsRes.error;
+  outfitLayouts = {};
+  if(layoutsAvailable){
+    (layoutsRes.data || []).forEach(r => {
+      if(r.layout && typeof r.layout === 'object' && Object.keys(r.layout).length) outfitLayouts[r.combo_key] = r.layout;
     });
   }
 
