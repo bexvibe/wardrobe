@@ -1083,7 +1083,12 @@
   /* Arranging an outfit: the picture is a board the pieces sit on, each at its
      own place, size and turn. Whatever sticks out past the edge is cut off,
      here and on the cards. */
-  .lboard{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;flex:none;}
+  /* Its own stacking context: the pieces' piles stay inside the picture, so
+     nothing ever lands above the heart or anything else on the card. */
+  .lboard{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;flex:none;isolation:isolate;z-index:0;}
+  /* A card that is stretched to match its row keeps the picture in the middle
+     of it, not stuck to the top. */
+  .outfit-card .lboard{margin-top:auto;margin-bottom:auto;}
   /* On the page the whole picture fits the screen: it is as wide as the card
      allows, unless that would be taller than there is room for, and then it
      shrinks to fit — the pieces are placed by share, so they shrink with it. */

@@ -123,6 +123,16 @@ const order = p => p.evaluate(()=>layOrder());
   check('and a grid card',
     await p.evaluate(k=>outfitThumbsHtml(comboForKey(k)).includes('class="lboard"') && (outfitThumbsHtml(comboForKey(k)).match(/class="lpc"/g)||[]).length===3, KEY));
   await p.screenshot({path:shot('lay-4-hero.png')});
+  // The pile stays inside the picture, so a piece never lands above the heart,
+  // and a stretched card keeps the picture in the middle.
+  check('the picture is its own stacking context, under the heart',
+    await p.evaluate(()=>{ const b=document.querySelector('#saved-view .hero-feature .lboard'); const cs=getComputedStyle(b);
+      return cs.isolation==='isolate' && Number(getComputedStyle(document.querySelector('#saved-view .hero-feature .outfit-fav-btn')).zIndex) > Number(cs.zIndex); }));
+  check('a card taller than its picture centres it',
+    await p.evaluate(()=>{ const d=document.createElement('div'); d.className='outfit-card'; d.style.cssText='height:600px;width:170px;position:absolute;left:0;top:0;opacity:0';
+      d.innerHTML='<div class="outfit-thumbs">'+outfitThumbsHtml(comboForKey(favoriteOutfits[0].key))+'</div>'; document.body.appendChild(d);
+      const c=d.getBoundingClientRect(), b=d.querySelector('.lboard').getBoundingClientRect(); const up=b.top-c.top, down=c.bottom-b.bottom; d.remove();
+      return Math.abs(up-down) < 4 && up > 50; }));
 
   // ---- a clipped edge, and a template ----
   await open(p); await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
