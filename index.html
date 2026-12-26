@@ -1084,6 +1084,20 @@
      own place, size and turn. Whatever sticks out past the edge is cut off,
      here and on the cards. */
   .lboard{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;flex:none;}
+  /* On the page the whole picture fits the screen: it is as wide as the card
+     allows, unless that would be taller than there is room for, and then it
+     shrinks to fit — the pieces are placed by share, so they shrink with it. */
+  .outfit-page-flat .lboard{
+    --lay-chrome:200px;
+    width:min(100%, calc((100vh - var(--lay-chrome)) * 360 / 394));
+    width:min(100%, calc((100svh - var(--lay-chrome)) * 360 / 394));
+    margin:0 auto;
+  }
+  .outfit-page-layer.expanded .outfit-page-flat .lboard{--lay-chrome:170px;}
+  /* Arranging fills the screen: the card runs the full height and the picture
+     sits in the middle of it. */
+  .outfit-page-card.arranging{display:flex;flex-direction:column;min-height:calc(100vh - 130px);min-height:calc(100svh - 130px);}
+  .outfit-page-card.arranging .outfit-page-flat{flex:1;justify-content:center;margin:0;}
   .lboard.editing{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
   .lpc{position:absolute;aspect-ratio:1/1;pointer-events:none;}
   .lpc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none;border-radius:0;}
@@ -1097,7 +1111,7 @@
     transition:transform .2s cubic-bezier(.32,.72,0,1),opacity .2s;
   }
   .lay-strip.collapsed{transform:translate(-130%,-50%);opacity:0;pointer-events:none;}
-  .lay-close{height:22px;border:0;border-radius:8px;background:transparent;color:var(--ink-soft);font:600 20px/1 'Figtree',sans-serif;cursor:pointer;padding:0 0 3px;}
+  .lay-close{height:44px;margin:-5px -5px 0;border:0;border-radius:14px 14px 8px 8px;background:transparent;color:var(--ink-soft);font:600 26px/1 'Figtree',sans-serif;cursor:pointer;padding:0 0 4px;}
   .lay-tab{
     position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:300;
     width:26px;height:64px;border:0;border-radius:0 14px 14px 0;padding:0;
@@ -1110,12 +1124,12 @@
   .lay-t span{font-size:10px;color:var(--ink-soft);pointer-events:none;}
   .lay-t.sel{border-color:var(--accent);background:#fff;}
   .lay-t.drag{transform:scale(1.08);box-shadow:var(--shadow-btn);}
-  /* A way to begin from, not a setting: pressed once, it lays the pieces out. */
-  .lay-start{display:flex;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
-  .lay-start::-webkit-scrollbar{display:none;}
-  .lay-start-label{flex:none;font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
-  .lay-reset{margin-left:auto;color:var(--ink-soft);}
-  .lay-chip{flex:none;width:auto;min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);}
+  /* Back to drawing it automatically: on the picture, out of the way. */
+  .lay-reset{
+    position:absolute;top:8px;right:8px;z-index:300;min-height:40px;padding:0 16px;
+    border:0;border-radius:999px;background:var(--surface);color:var(--ink-soft);
+    box-shadow:var(--shadow-btn);font:600 13px 'Figtree',sans-serif;cursor:pointer;
+  }
   /* The accessories button between Back and Save: offered, not the main act. */
   .sheet-footer.pagebar .sheet-footer-actions .btn.quiet{
     flex:none;background:var(--surface);color:var(--ink);padding:0 16px;
@@ -5341,7 +5355,7 @@ function wireSheetScrollLock(){
     const expanded = layer.classList.contains('expanded');
     if(!expanded && y > 40 && layer.scrollHeight - layer.clientHeight > 140){
       layer.classList.add('expanded');
-    } else if(expanded && y <= 0){
+    } else if(expanded && y <= 0 && !lay){
       layer.classList.remove('expanded');
     }
   }, { passive:true });
@@ -5530,13 +5544,6 @@ function layReconcile(combo){
   if(changed && !lay.touched) lay.base = JSON.stringify(d);
 }
 
-function layApplyTemplate(name){
-  const combo = comboForKey(lay.key);
-  if(!combo) return;
-  lay.draft = autoLayout(combo, name);
-  lay.touched = true; lay.selId = lay.lastId = null;
-  drawOutfitPage(lay.key);
-}
 
 // Back to drawing it automatically: the preview is the starting layout, and
 // saving it as it is takes the row away.
@@ -5552,6 +5559,7 @@ function layReset(){
 function layExit(){
   const key = lay && lay.key;
   lay = null;
+  document.getElementById('outfit-page')?.classList.remove('expanded');
   layPtrs.clear(); layG = null;
   if(key) drawOutfitPage(key);
 }
@@ -5740,7 +5748,7 @@ function layBind(){
   });
 
   board.addEventListener('pointerdown', e => {
-    if(e.target.closest('.lay-tab, .lay-close')) return;
+    if(e.target.closest('.lay-tab, .lay-close, .lay-reset')) return;
     const lt = e.target.closest('.lay-t');
     if(lt){
       e.preventDefault(); board.setPointerCapture(e.pointerId);
@@ -5836,12 +5844,6 @@ function layBind(){
   }, { passive:false });
 }
 
-function layStartHtml(){
-  return `<div class="lay-start"><span class="lay-start-label">Start from</span>${
-    [['stacked', 'Stacked'], ['shelf', 'Shelf'], ['flat', 'Flat-lay']].map(([k, n]) =>
-      `<button class="btn lay-chip" type="button" onclick="layApplyTemplate('${k}')">${n}</button>`).join('')}${
-    layoutFor(lay.key) ? `<button class="btn lay-chip lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : ''}</div>`;
-}
 
 // Drawing it is separate from arriving at it, as with the piece sheet: the
 // trail redraws it when you come back from a piece or the accessories.
@@ -5869,13 +5871,13 @@ function drawOutfitPage(key){
   layer.innerHTML = `
     <div class="outfit-page-inner">
       <div class="modal-body has-footer outfit-page-body">
-        <div class="outfit-page-card">
+        <div class="outfit-page-card${arranging ? ' arranging' : ''}">
         <div class="outfit-page-flat">
           ${arranging
-            ? layBoardHtml(combo, lay.draft, true)
+            ? layBoardHtml(combo, lay.draft, true) + (layoutFor(key) ? `<button class="lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : '')
             : `${faveHeartHtml(key)}<div class="outfit-thumbs">${outfitThumbsHtml(combo)}</div>`}
         </div>
-        ${arranging ? layStartHtml() : `<div class="outfit-page-list">
+        ${arranging ? '' : `<div class="outfit-page-list">
         ${comboPieces(combo).map(p => `
           <div class="outfit-piece-row tappable"
                onclick='openPieceSheet(${JSON.stringify(p.id)})'>
@@ -5902,6 +5904,8 @@ function drawOutfitPage(key){
   // A card until it unfolds: pushed down it goes back, like Back does. Not
   // while arranging, when a finger on the picture is for the picture.
   allowSheetDrag(arranging ? null : goBackFromSheet);
+  // Arranging takes the whole screen, so the picture is as big as it can be.
+  if(arranging) layer.classList.add('expanded');
   if(arranging) layBind();
 }
 

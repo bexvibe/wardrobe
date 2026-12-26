@@ -55,6 +55,10 @@ const order = p => p.evaluate(()=>layOrder());
     await p.evaluate(()=>!document.querySelector('#lay-board .hint, #lay-board .rcap') && !/reorder|Layer \d/.test(document.getElementById('lay-board').textContent)));
   check('the sheet cannot be dragged away while arranging', await p.evaluate(()=>!sheetCanBeDragged()));
   await p.screenshot({path:shot('lay-1-edit.png')});
+  const fit = await p.evaluate(()=>{ const r=document.getElementById('lay-board').getBoundingClientRect(); return {b:r.bottom, h:innerHeight, f:document.querySelector('#outfit-page .sheet-footer-inner').getBoundingClientRect().top}; });
+  check('the whole picture is on screen, above the bar', fit.b <= fit.f, JSON.stringify(fit));
+  const close = await p.evaluate(()=>{ lay.stripOpen=true; laySyncStrip(); const r=document.querySelector('.lay-close').getBoundingClientRect(); lay.stripOpen=false; laySyncStrip(); return {w:r.width,h:r.height}; });
+  check('the close-layers button is a proper touch target', close.h >= 40 && close.w >= 40, JSON.stringify(close));
 
   // clean Back leaves without asking
   await p.click('#outfit-page-back'); await p.waitForTimeout(300);
@@ -123,8 +127,11 @@ const order = p => p.evaluate(()=>layOrder());
   // ---- a clipped edge, and a template ----
   await open(p); await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
   check('anything outside the picture is cut off', await p.evaluate(()=>getComputedStyle(document.getElementById('lay-board')).overflow)==='hidden');
-  await p.click('.lay-chip:has-text("Stacked")'); await p.waitForTimeout(250);
-  check('Start from lays the pieces out again', await p.evaluate(()=>lay.touched && layDirty()));
+  check('there is no Start from section', (await p.locator('#outfit-page .lay-start, #outfit-page .lay-chip').count())===0);
+  check('arranging takes the whole screen', await p.evaluate(()=>document.getElementById('outfit-page').classList.contains('expanded')));
+  { const id = (await order(p))[0], c = await centre(p, id);
+    await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.mouse.move(c.x-20, c.y+15, {steps:4}); await p.mouse.up(); }
+  check('a drag is a change', await p.evaluate(()=>layDirty()));
   await p.click('#lay-save'); await p.waitForTimeout(400);
   const again = await layoutRow(p);
   check('and saving replaces the row rather than adding one',
