@@ -51,6 +51,14 @@
   .lt img{width:34px;height:34px;object-fit:contain;pointer-events:none}
   .lt.sel{border-color:var(--brand);background:#fff}
   .lt.drag{transform:scale(1.08);box-shadow:var(--btn);z-index:2}
+  .reordering .pc:not(.lift){opacity:.4;transition:opacity .15s}
+  .pc.lift img{transform:scale(1.06);transition:transform .15s}
+  .rail{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:300;display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 9px;border-radius:999px;background:rgba(247,245,241,.96);box-shadow:var(--btn);pointer-events:none}
+  .rail b{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);line-height:1}
+  .rail i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:all .1s}
+  .rail i.on{width:13px;height:13px;background:var(--brand);box-shadow:0 0 0 3px rgba(117,102,148,.25)}
+  .rcap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:300;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;pointer-events:none;white-space:nowrap}
+  .board{-webkit-touch-callout:none}
   .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:300;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;pointer-events:none;animation:fade 1.4s forwards}
   @keyframes fade{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -193,6 +201,7 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const LMODES = [
   {k:'pill',   n:'Buttons',    note:'Two buttons float in the corner of the canvas while a piece is selected: one step forward, one step back.'},
   {k:'dbl',    n:'Double-tap', note:'Double-tap a piece to bring it to the front. Double-tap the piece that is already in front to send it to the back.'},
+  {k:'hold',   n:'Press & hold', note:'Press a piece and hold. It lifts and the others fade. Without letting go, slide your finger up to bring it forward or down to send it back; a rail on the card shows where it is in the stack. Let go to drop it.'},
   {k:'strip',  n:'Layer strip',note:'A strip down the side shows the pieces in stacking order, front at the top. Drag a piece up or down to change its layer, or tap one to select it.'}
 ];
 let lmode = 'pill';
@@ -205,6 +214,7 @@ const ICON_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function overlays(){
   if(lmode === 'strip') return `<div class="strip" id="strip"></div>`;
   if(lmode === 'pill') return `<div class="lpill" id="lpill"></div>`;
+  if(lmode === 'hold') return `<div class="hint" id="dblhint"><span>Drag, pinch and twist. Press and hold to reorder.</span></div>`;
   return `<div class="hint" id="dblhint"><span>Drag, pinch and twist. Double-tap to change layer.</span></div>`;
 }
 function renderLayerUi(){
@@ -248,10 +258,36 @@ function hit(cx, cy){
   return null;
 }
 
+/* ---- press and hold, then slide to reorder -------------------------------- */
+const HOLD_MS = 380, STEP_PX = 26;                       // hold this long; one layer per this much slide
+const buzz = ms => { try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
+function railHtml(rank){ const n = order().length; return `<b>Front</b>` + Array.from({length:n},(_,i)=>`<i class="${n-1-i===rank?'on':''}"></i>`).join('') + `<b>Back</b>`; }
+function startReorder(gg){
+  const o = order(); gg.reorder = { startY: ptrs.values().next().value.y, startRank: o.indexOf(gg.id) };
+  board.classList.add('reordering');
+  const el = board.querySelector(`.pc[data-id="${gg.id}"]`); if(el) el.classList.add('lift');
+  const rail = document.createElement('div'); rail.className = 'rail'; rail.id = 'rail'; rail.innerHTML = railHtml(gg.reorder.startRank); board.appendChild(rail);
+  const cap = document.createElement('div'); cap.className = 'rcap'; cap.id = 'rcap'; cap.textContent = 'Slide up or down'; board.appendChild(cap);
+  const h = $('dblhint'); if(h) h.remove(); buzz(18);
+}
+function endReorder(){ board.classList.remove('reordering'); board.querySelectorAll('.pc.lift').forEach(e=>e.classList.remove('lift'));
+  ['rail','rcap'].forEach(i=>{ const e = $(i); if(e) e.remove(); }); }
+function moveReorder(gg, y){
+  const o = order(), n = o.length, steps = Math.round((gg.reorder.startY - y)/STEP_PX), target = clamp(gg.reorder.startRank + steps, 0, n-1), cur_ = o.indexOf(gg.id);
+  if(target === cur_) return;
+  o.splice(cur_,1); o.splice(target,0,gg.id); setOrder(o); buzz(8);
+  const rail = $('rail'); if(rail) rail.innerHTML = railHtml(target);
+  const cap = $('rcap'); if(cap) cap.textContent = target === n-1 ? 'In front' : target === 0 ? 'At the back' : 'Layer ' + (target+1) + ' of ' + n;
+  patchBoard(); renderGridLive();
+}
+
 /* ---- gestures: one finger drags; two fingers resize and rotate ----------- */
 const board = $('board'), ptrs = new Map();
+board.addEventListener('contextmenu', e => { if(editing) e.preventDefault(); });
 let g = null, lastTap = null;
 function begin(){
+  if(g && g.timer){ clearTimeout(g.timer); g.timer = 0; }
+  if(board.classList.contains('reordering')) endReorder();
   const target = selId || lastId;
   if(!target || !work[target]){ g = null; return; }
   if(!selId) select(target);
@@ -275,6 +311,7 @@ board.addEventListener('pointerdown', e => {
     e.preventDefault(); board.setPointerCapture(e.pointerId);
     if(id !== selId) select(id);
     ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin(); g.down = {t: performance.now(), x:e.clientX, y:e.clientY, id};
+    if(lmode === 'hold'){ const mine = g; mine.timer = setTimeout(()=>{ if(g === mine && ptrs.size === 1 && !mine.moved) startReorder(mine); }, HOLD_MS); }
   } else if((selId || lastId) && ptrs.size === 1){                          // a second finger anywhere joins the pinch
     e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin();
   }
@@ -290,9 +327,10 @@ board.addEventListener('pointermove', e => {
     const cur_ = o.indexOf(g.id); if(idx !== cur_){ o.splice(cur_,1); o.splice(idx,0,g.id); setOrder(o.reverse()); renderLayerUi(); strip.querySelector(`.lt[data-id="${g.id}"]`).classList.add('drag'); patchBoard(); renderGridLive(); }
     return;
   }
+  if(g.reorder){ moveReorder(g, e.clientY); return; }
   const rect = board.getBoundingClientRect(), t = work[g.id], pts = [...ptrs.values()];
   if(pts.length === 1 && g.n === 1){
-    const dx = pts[0].x-g.p0[0].x, dy = pts[0].y-g.p0[0].y; if(Math.hypot(dx,dy) > 6) g.moved = true;
+    const dx = pts[0].x-g.p0[0].x, dy = pts[0].y-g.p0[0].y; if(Math.hypot(dx,dy) > 6){ g.moved = true; if(g.timer){ clearTimeout(g.timer); g.timer = 0; } }
     t.x = clamp(g.t0.x + dx/rect.width*100, 0, 100); t.y = clamp(g.t0.y + dy/rect.height*100, 0, 100);
   } else if(pts.length >= 2 && g.n >= 2){
     g.moved = true;
@@ -304,7 +342,7 @@ board.addEventListener('pointermove', e => {
 });
 function up(e){
   if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
-  const was = g; document.querySelectorAll('.lt.drag').forEach(x=>x.classList.remove('drag'));
+  const was = g; if(was && was.timer){ clearTimeout(was.timer); was.timer = 0; } if(was && was.reorder){ endReorder(); } document.querySelectorAll('.lt.drag').forEach(x=>x.classList.remove('drag'));
   if(was && was.mode === 'strip'){ g = null; return; }
   if(was && was.empty){ g = null; if(!was.moved && !ptrs.size && performance.now()-was.down.t < 400 && selId) select(null); return; }
   // a quick tap that did not move: second one on the same piece is a double-tap
