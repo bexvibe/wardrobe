@@ -1085,7 +1085,7 @@
      here and on the cards. */
   /* Its own stacking context: the pieces' piles stay inside the picture, so
      nothing ever lands above the heart or anything else on the card. */
-  .lboard{position:relative;width:100%;aspect-ratio:360/394;overflow:hidden;flex:none;isolation:isolate;z-index:0;}
+  .lboard{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;flex:none;isolation:isolate;z-index:0;}
   /* A card that is stretched to match its row keeps the picture in the middle
      of it, not stuck to the top. */
   .outfit-card .lboard{margin-top:auto;margin-bottom:auto;}
@@ -1094,15 +1094,19 @@
      shrinks to fit — the pieces are placed by share, so they shrink with it. */
   .outfit-page-flat .lboard{
     --lay-chrome:200px;
-    width:min(100%, calc((100vh - var(--lay-chrome)) * 360 / 394));
-    width:min(100%, calc((100svh - var(--lay-chrome)) * 360 / 394));
+    width:min(100%, calc((100vh - var(--lay-chrome)) * 3 / 4));
+    width:min(100%, calc((100svh - var(--lay-chrome)) * 3 / 4));
     margin:0 auto;
   }
   .outfit-page-layer.expanded .outfit-page-flat .lboard{--lay-chrome:170px;}
   /* Arranging fills the screen: the card runs the full height and the picture
      sits in the middle of it. */
   .outfit-page-card.arranging{display:flex;flex-direction:column;min-height:calc(100vh - 130px);min-height:calc(100svh - 130px);}
-  .outfit-page-card.arranging .outfit-page-flat{flex:1;justify-content:center;margin:0;}
+  .outfit-page-card.arranging{background:none;border:none;padding:0;}
+  .outfit-page-card.arranging .outfit-page-flat{flex:1;justify-content:center;margin:0;padding:0;}
+  /* The edge of the picture is the edge of a card you can see, so what is cut
+     off is plain: it is whatever goes past it. */
+  .outfit-page-card.arranging .lboard{background:var(--surface);border:1px solid var(--line);border-radius:10px;}
   .lboard.editing{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
   .lpc{position:absolute;aspect-ratio:1/1;pointer-events:none;}
   .lpc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none;border-radius:0;}
@@ -1663,7 +1667,7 @@
   .hero-feature .hero-spaces{flex:1;min-height:0;}
   /* The picture keeps its shape and is as big as the card allows. */
   .hero-board{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size;}
-  .hero-board .lboard{width:min(100cqw, 100cqh * 360 / 394);}
+  .hero-board .lboard{width:min(100cqw, 100cqh * 3 / 4);}
   /* The padlock on the card shows state only; tapping it opens the popup
      like the rest of the card. */
   .hero-badge{
@@ -5384,7 +5388,8 @@ function wireSheetScrollLock(){
 let layoutsAvailable = false;
 let outfitLayouts = {};   // combo_key -> { pieceId: { x, y, s, r, z } }
 
-const LAY_W = 360, LAY_H = 394;
+// The picture is a portrait card, 3 by 4, like the cards it is drawn on.
+const LAY_W = 300, LAY_H = 400;
 
 function layoutFor(key){ return outfitLayouts[key] || null; }
 
@@ -5507,7 +5512,7 @@ function layPieceHtml(p, t){
 
 function layBoardHtml(combo, L, editing){
   return `<div class="lboard${editing ? ' editing' : ''}"${editing ? ' id="lay-board"' : ''}>${
-    comboPieces(combo).filter(p => L[p.id]).map(p => layPieceHtml(p, L[p.id])).join('')}${editing ? layStripHtml() : ''}</div>`;
+    comboPieces(combo).filter(p => L[p.id]).map(p => layPieceHtml(p, L[p.id])).join('')}${editing ? layStripHtml() + (layoutFor(lay.key) ? `<button class="lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : '') : ''}</div>`;
 }
 
 // ---- Arranging one -------------------------------------------------------
@@ -5879,7 +5884,7 @@ function drawOutfitPage(key){
         <div class="outfit-page-card${arranging ? ' arranging' : ''}">
         <div class="outfit-page-flat">
           ${arranging
-            ? layBoardHtml(combo, lay.draft, true) + (layoutFor(key) ? `<button class="lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : '')
+            ? layBoardHtml(combo, lay.draft, true)
             : `${faveHeartHtml(key)}<div class="outfit-thumbs">${outfitThumbsHtml(combo)}</div>`}
         </div>
         ${arranging ? '' : `<div class="outfit-page-list">
