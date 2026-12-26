@@ -187,7 +187,7 @@ const editing = () => !!draft;
 function isDirty(){ const a = [...draft.acc].sort().join(), b = [...saved.acc].sort().join(); return a !== b || customised !== !!saved.layout || (customised && JSON.stringify(draft.layout) !== JSON.stringify(currentLayoutFor(saved))); }
 const isBtn = () => flow.startsWith('btn');
 let pickSnap = null;
-const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${I.hat}${draft && draft.acc.size ? 'Accessories' : 'Add accessories'}${draft && draft.acc.size ? `<span class="cnt">${draft.acc.size}</span>` : ''}</button>`;
+const accBtn = (cls) => `<button class="${cls}" data-act="openpicker">${cls.includes('wide')?'':I.hat}${draft && draft.acc.size ? 'Accessories' : '+ Accessories'}${draft && draft.acc.size ? `<span class="cnt">${draft.acc.size}</span>` : ''}</button>`;
 function canvasLive(){                       // can the canvas be moved around right now?
   if(!draft) return false;
   if(flow === 'tabs') return tab === 'layout';
