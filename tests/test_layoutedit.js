@@ -60,6 +60,11 @@ const order = p => p.evaluate(()=>layOrder());
   const close = await p.evaluate(()=>{ lay.stripOpen=true; laySyncStrip(); const r=document.querySelector('.lay-close').getBoundingClientRect(); lay.stripOpen=false; laySyncStrip(); return {w:r.width,h:r.height}; });
   check('the close-layers button is a proper touch target', close.h >= 40 && close.w >= 40, JSON.stringify(close));
 
+  // Editing starts from what was on show, not from a different arrangement.
+  const startedFrom = await p.evaluate(()=>Object.fromEntries(Object.entries(lay.draft).map(([id,t])=>[id,{x:t.x,y:t.y}])));
+  check('it opens with the shirt above the jeans, as the page drew them', startedFrom.seed_22.y < startedFrom.seed_11.y, JSON.stringify(startedFrom));
+  check('both on the card', Object.values(startedFrom).every(t=>t.x>0&&t.x<100&&t.y>0&&t.y<100));
+  check('Reset is not offered when there is nothing to reset', !(await p.isVisible('#lay-reset')));
   // clean Back leaves without asking
   await p.click('#outfit-page-back'); await p.waitForTimeout(300);
   check('Back with nothing changed just leaves', await p.isVisible('#outfit-page-edit') && !(await p.isVisible('#confirm-backdrop.open')));
@@ -94,9 +99,11 @@ const order = p => p.evaluate(()=>layOrder());
   // ---- Back with changes asks ----
   await p.click('#outfit-page-back'); await p.waitForTimeout(250);
   check('Back with changes asks first', await p.isVisible('#confirm-backdrop.open'));
-  check('in the app\'s own words', (await p.textContent('#confirm-body')).includes("layout won't be saved"));
-  await p.click('#confirm-stay'); await p.waitForTimeout(200);
-  check('Keep editing stays', await p.isVisible('#lay-board'));
+  check('"Save before closing?", with Save and close as the main button and Discard changes under it',
+    (await p.textContent('#confirm-title'))==='Save before closing?' &&
+    (await p.textContent('#confirm-stay'))==='Save and close' && (await p.textContent('#confirm-go'))==='Discard changes');
+  await p.click('#confirm-backdrop', {position:{x:5,y:5}}); await p.waitForTimeout(200);
+  check('tapping outside it carries on editing', await p.isVisible('#lay-board') && !(await p.isVisible('#confirm-backdrop.open')));
 
   // ---- accessories from here ----
   await p.click('#outfit-page-extras'); await p.waitForTimeout(450);
@@ -158,6 +165,16 @@ const order = p => p.evaluate(()=>layOrder());
     await p.evaluate(()=>document.querySelectorAll('#saved-view .hero-feature .lboard').length===0 && document.querySelectorAll('#saved-view .hero-feature .hero-spaces').length===1));
   await open(p); await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
   check('with no layout there is nothing to reset', !(await p.isVisible('#lay-reset')));
+
+  // ---- the two ways out of "Save before closing?" ----
+  const nudge = async () => { const id=(await order(p))[0], c=await centre(p,id); await p.mouse.move(c.x,c.y); await p.mouse.down(); await p.mouse.move(c.x+25,c.y+10,{steps:4}); await p.mouse.up(); };
+  await nudge(); await p.click('#outfit-page-back'); await p.waitForTimeout(250);
+  await p.click('#confirm-go'); await p.waitForTimeout(350);
+  check('Discard changes leaves and writes nothing', await p.isVisible('#outfit-page-edit') && (await layoutRow(p))===null);
+  await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
+  await nudge(); await p.click('#outfit-page-back'); await p.waitForTimeout(250);
+  await p.click('#confirm-stay'); await p.waitForTimeout(500);
+  check('Save and close saves, then closes', await p.isVisible('#outfit-page-edit') && (await layoutRow(p))!==null);
 
   await b.close();
   const n=results.filter(Boolean).length;
