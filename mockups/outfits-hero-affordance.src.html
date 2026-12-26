@@ -1,0 +1,114 @@
+<meta charset="utf-8">
+<title>Featured card: telling it apart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#EFEDE9;--fg:#171717;--muted:#66625C;--serif:'Fraunces',Georgia,serif;--sans:'Work Sans',system-ui,sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);padding:28px 14px 70px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1,h2{font-family:var(--serif);font-weight:400;margin:0}h1{font-size:30px}h2{font-size:21px}
+  .lead{color:var(--muted);max-width:62ch;margin:8px 0 0;font-size:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:22px;margin-top:26px}
+  .opt{width:372px;max-width:100%}
+  .opt h2{margin-bottom:2px}.opt p{margin:0 0 10px;color:#5a564f;font-size:13.5px;min-height:58px}
+  .screen{background:#E3E0DB;border-radius:18px;padding:14px 12px 16px}
+
+  /* the app's tokens */
+  .cell{--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--brand:#756694;--btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.09);color:var(--ink)}
+  .card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .card .p{position:absolute}
+  .card img{display:block;width:100%;height:100%;object-fit:contain}
+  .heart{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;background:var(--surface);box-shadow:var(--btn);display:grid;place-items:center;color:#E58AA5;z-index:20}
+  .heart svg{width:18px;height:18px}
+  .lock{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:var(--btn);display:grid;place-items:center;color:var(--soft);z-index:15}
+  .lock svg{width:12px;height:12px}
+  .gtitle{font-family:var(--serif);font-size:15px;margin:16px 2px 8px;display:flex;align-items:center;gap:6px}
+  .gtitle span{font:500 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gc{height:176px;padding:0}
+  .hero{height:340px}
+  .tap{position:absolute;inset:0}
+  svg{display:block}
+
+  /* A · a deck: the cards you could be dealt sit behind it */
+  .deck{position:relative;padding:0 0 10px}
+  .deck:before,.deck:after{content:"";position:absolute;left:0;right:0;height:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+  .deck:before{top:10px;transform:scale(.955);opacity:.75}
+  .deck:after{top:5px;transform:scale(.978);opacity:.9}
+  .deck .card{z-index:2;box-shadow:0 10px 26px rgba(0,0,0,.16)}
+  .deck .hero{height:330px}
+  .chip{position:absolute;left:8px;bottom:8px;z-index:20;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 12px 0 9px;border-radius:999px;background:var(--surface);box-shadow:var(--btn);font:600 12px var(--sans);color:var(--ink)}
+  .chip svg{width:15px;height:15px;color:var(--brand)}
+
+  /* B · the one violet edge, and a tag */
+  .brandedge{border-color:color-mix(in srgb,var(--brand) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 10%,transparent),0 10px 26px rgba(0,0,0,.14)}
+  .tag{position:absolute;left:8px;top:8px;z-index:20;display:flex;align-items:center;gap:5px;font:600 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--brand);background:color-mix(in srgb,var(--brand) 11%,var(--surface));border-radius:999px;padding:5px 10px 5px 8px}
+  .tag svg{width:13px;height:13px}
+
+  /* C · a dashed slot with a wash: a place things get dealt into */
+  .slot{background:color-mix(in srgb,var(--brand) 6%,var(--surface));border:1.5px dashed color-mix(in srgb,var(--brand) 45%,var(--line))}
+  .corner{position:absolute;left:8px;top:8px;z-index:20;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;box-shadow:var(--btn)}
+  .corner svg{width:17px;height:17px}
+
+  /* D · a foot to the card: a strip that says what a tap does */
+  .foot{position:absolute;left:0;right:0;bottom:0;z-index:20;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border-top:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));font:600 13px var(--sans);color:var(--brand)}
+  .foot svg{width:17px;height:17px}
+  .foot .up{position:absolute;right:14px;opacity:.7}
+  .hero.withfoot .stage{position:absolute;left:0;right:0;top:0;bottom:44px}
+  .stage{position:absolute;inset:0}
+  .note{font-size:12.5px;color:var(--muted);margin-top:30px;max-width:70ch}
+</style>
+
+<div class="wrap">
+  <h1>Telling the featured card apart</h1>
+  <p class="lead">The big card at the top of Outfits behaves differently from the cards under it: tapping it opens the shuffle and lock popup, tapping the others opens that outfit. Four quiet ways to hint at that. Each changes the top card only. The grid stays as it is.</p>
+  <div class="opts" id="out"></div>
+  <p class="note">All four keep the heart in its corner and the pieces where they are today. None adds a button that competes with Shuffle. The popup is still the way in, the card just says so first.</p>
+</div>
+
+<script>
+const D = /*PHOTOS*/;
+const items = D.items, outfits = [4,7,3,2,5,0].map(i => D.outfits[i]);
+const ROLE = {Jackets:'outer',Jumpers:'mid',Knitwear:'mid',Tops:'top',Shirts:'top',Pants:'bottom',Jeans:'bottom',Shorts:'bottom',Skirts:'bottom',Dresses:'dress',Hats:'hat',Shoes:'shoes',Accessories:'acc'};
+function parts(o){
+  const ps = o.ids.map(id => ({...items[id], id, role: ROLE[items[id].c] || 'acc'}));
+  const take = r => { const i = ps.findIndex(p => p.role === r); return i < 0 ? null : ps.splice(i,1)[0]; };
+  const top = take('top'), dress = take('dress'), bottom = take('bottom') || dress, hat = take('hat');
+  const layers = ps.filter(p => p.role==='outer' || p.role==='mid').sort((a,b)=>a.role==='outer'?-1:1);
+  return {top, bottom, hat, layers, feet: ps.filter(p => !layers.includes(p)), dress:!!dress};
+}
+// the automatic arrangement: rows, as worn
+function rows(o, area){
+  const {top,bottom,hat,layers,feet,dress} = parts(o), rs = [];
+  if(hat) rs.push({ps:[hat],h:13}); if(layers.length) rs.push({ps:layers,h:21}); if(top) rs.push({ps:[top],h:23});
+  rs.push({ps:[bottom],h: dress ? 52 : 30}); if(feet.length) rs.push({ps:feet,h:14});
+  const k = 96/rs.reduce((a,r)=>a+r.h,0); let y = 2, html = '';
+  rs.forEach(r => { const h = r.h*k, w = Math.min(100/r.ps.length, r.ps.length>1 ? 40 : 60);
+    r.ps.forEach((p,i) => { const cx = r.ps.length===1 ? 50 : 50+(i-(r.ps.length-1)/2)*(w+1);
+      html += `<div class="p" style="left:${cx-w/2}%;top:${y}%;width:${w}%;height:${h}%"><img src="${p.u}" alt="${p.n}"></div>`; });
+    y += h; });
+  return html;
+}
+const HEART = `<span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg></span>`;
+const LOCK = (x,y) => `<span class="lock" style="left:${x}%;top:${y}%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`;
+const SHUF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 16 8M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.3L21 14l-1.3.7L19 16l-.7-1.3L17 14l1.3-.7zM6 5l.7 1.3L8 7l-1.3.7L6 9l-.7-1.3L4 7l1.3-.7z"/></svg>`;
+const UP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>`;
+const heroInner = o => rows(o) + HEART + LOCK(78,18) + LOCK(78,42) + LOCK(78,70);
+const grid = () => `<div class="gtitle">More combos <span>tap to open</span></div><div class="grid">${[1,2,3,4].map(i => `<div class="card gc">${rows(outfits[i])}${HEART.replace('class="heart"','class="heart" style="width:30px;height:30px;top:5px;right:5px"')}</div>`).join('')}</div>`;
+
+const OPTS = [
+  {t:'Today', n:'The featured card is just a bigger version of the cards below. Nothing says that it does something different.',
+   hero:o => `<div class="card hero">${heroInner(o)}</div>`},
+  {t:'A · A deck', n:'Two cards peek out behind it, like the top of a pile. It reads as the next one dealt, and a small Shuffle tag sits in the corner.',
+   hero:o => `<div class="deck"><div class="card hero">${heroInner(o)}<span class="chip">${SHUF}Shuffle</span></div></div>`},
+  {t:'B · One violet edge', n:'The only violet outline on the page, a soft halo, and a small tag. The app already keeps violet for the thing that deals outfits.',
+   hero:o => `<div class="card hero brandedge"><span class="tag">${SHUF}Shuffle</span>${heroInner(o)}</div>`},
+  {t:'C · A dashed slot', n:'A faint violet wash and a dashed edge, like a place things are dealt into, with a violet shuffle dot in the corner.',
+   hero:o => `<div class="card hero slot"><span class="corner">${SHUF}</span>${heroInner(o)}</div>`},
+  {t:'D · A foot strip', n:'A thin strip along the bottom says what a tap does: "Shuffle & lock". It sits low, where the thumb is.',
+   hero:o => `<div class="card hero withfoot"><div class="stage">${heroInner(o)}</div><div class="foot">${SHUF}Tap to shuffle &amp; lock<span class="up">${UP}</span></div></div>`}
+];
+$ = id => document.getElementById(id);
+$('out').innerHTML = OPTS.map(op => `<div class="opt"><h2>${op.t}</h2><p>${op.n}</p><div class="screen cell">${op.hero(outfits[0])}${grid()}</div></div>`).join('');
+</script>
