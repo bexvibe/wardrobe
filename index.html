@@ -1114,6 +1114,7 @@
   .lay-start{display:flex;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
   .lay-start::-webkit-scrollbar{display:none;}
   .lay-start-label{flex:none;font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+  .lay-reset{margin-left:auto;color:var(--ink-soft);}
   .lay-chip{flex:none;width:auto;min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);}
   /* The accessories button between Back and Save: offered, not the main act. */
   .sheet-footer.pagebar .sheet-footer-actions .btn.quiet{
@@ -5537,6 +5538,17 @@ function layApplyTemplate(name){
   drawOutfitPage(lay.key);
 }
 
+// Back to drawing it automatically: the preview is the starting layout, and
+// saving it as it is takes the row away.
+function layReset(){
+  const combo = comboForKey(lay.key);
+  if(!combo) return;
+  lay.draft = autoLayout(combo, 'flat');
+  lay.resetBase = JSON.stringify(lay.draft);
+  lay.touched = true; lay.selId = lay.lastId = null;
+  drawOutfitPage(lay.key);
+}
+
 function layExit(){
   const key = lay && lay.key;
   lay = null;
@@ -5554,6 +5566,18 @@ async function saveLayoutEdit(){
   if(!lay) return;
   if(!layDirty()){ layExit(); return; }
   const key = lay.key;
+  if(lay.resetBase && JSON.stringify(lay.draft) === lay.resetBase){
+    const btn = document.getElementById('lay-save');
+    if(btn) btn.disabled = true;
+    const { error } = await client().from('outfit_layouts').delete().eq('combo_key', key);
+    if(btn) btn.disabled = false;
+    if(error) return dbFail(error, 'Could not save that — check connection');
+    delete outfitLayouts[key];
+    layExit();
+    if(appMode === 'saved') renderSavedOutfits();
+    else { renderOutfits(); renderHero(); }
+    return;
+  }
   const L = {};
   Object.keys(lay.draft).forEach(id => {
     const t = lay.draft[id];
@@ -5815,7 +5839,8 @@ function layBind(){
 function layStartHtml(){
   return `<div class="lay-start"><span class="lay-start-label">Start from</span>${
     [['stacked', 'Stacked'], ['shelf', 'Shelf'], ['flat', 'Flat-lay']].map(([k, n]) =>
-      `<button class="btn lay-chip" type="button" onclick="layApplyTemplate('${k}')">${n}</button>`).join('')}</div>`;
+      `<button class="btn lay-chip" type="button" onclick="layApplyTemplate('${k}')">${n}</button>`).join('')}${
+    layoutFor(lay.key) ? `<button class="btn lay-chip lay-reset" type="button" id="lay-reset" onclick="layReset()">Reset</button>` : ''}</div>`;
 }
 
 // Drawing it is separate from arriving at it, as with the piece sheet: the

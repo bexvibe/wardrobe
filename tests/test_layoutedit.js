@@ -130,6 +130,18 @@ const order = p => p.evaluate(()=>layOrder());
   check('and saving replaces the row rather than adding one',
     await p.evaluate(k=>window.__WARDROBE_STATE.outfit_layouts.filter(r=>r.combo_key===k).length, KEY)===1 && JSON.stringify(again.layout)!==JSON.stringify(saved.layout));
 
+  // ---- Reset ----
+  await open(p); await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
+  check('Reset is offered once there is a layout to undo', await p.isVisible('#lay-reset'));
+  await p.click('#lay-reset'); await p.waitForTimeout(250);
+  check('it counts as a change', await p.evaluate(()=>layDirty()));
+  await p.click('#lay-save'); await p.waitForTimeout(450);
+  check('saving it takes the row away', (await layoutRow(p))===null);
+  check('and the card is drawn automatically again',
+    await p.evaluate(()=>document.querySelectorAll('#saved-view .hero-feature .lboard').length===0 && document.querySelectorAll('#saved-view .hero-feature .hero-spaces').length===1));
+  await open(p); await p.click('#outfit-page-edit'); await p.waitForTimeout(300);
+  check('with no layout there is nothing to reset', !(await p.isVisible('#lay-reset')));
+
   await b.close();
   const n=results.filter(Boolean).length;
   console.log(`\n${n}/${results.length} checks passed`);
