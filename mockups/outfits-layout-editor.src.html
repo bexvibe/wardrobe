@@ -1,0 +1,251 @@
+<meta charset="utf-8">
+<title>Edit an outfit's layout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--brand:#756694;--brand-deep:#655885;
+    --btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.09);--serif:'Fraunces',Georgia,serif;--sans:'Work Sans',system-ui,sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);padding:18px 16px calc(40px + env(safe-area-inset-bottom));
+    -webkit-user-select:none;user-select:none}
+  .wrap{max-width:420px;margin:0 auto}
+  h1{font-family:var(--serif);font-weight:400;font-size:28px;margin:0 0 4px}
+  .lead{color:var(--soft);font-size:13.5px;margin:0 0 14px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--line);color:var(--soft);font:600 13px var(--sans);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .lab{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}
+
+  .board{position:relative;width:100%;aspect-ratio:360/394;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:pan-y}
+  .board.editing{touch-action:none;box-shadow:0 0 0 2px var(--brand)}
+  .pc{position:absolute;aspect-ratio:1/1;pointer-events:none}
+  .editing .pc{pointer-events:auto;cursor:grab}
+  .pc img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+  .pc.sel{outline:1.5px dashed var(--brand);outline-offset:0}
+  .pc .hd{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;
+    display:none;place-items:center;box-shadow:var(--btn);cursor:nwse-resize;touch-action:none;z-index:50}
+  .pc.sel .hd{display:grid}
+  .pc .hd svg{width:14px;height:14px}
+  .heart{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;background:var(--surface);box-shadow:var(--btn);display:grid;place-items:center;color:#E58AA5;z-index:200;pointer-events:none}
+  .heart svg{width:19px;height:19px}
+  .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none;z-index:150}
+  .hint span{background:rgba(247,245,241,.92);border-radius:999px;padding:4px 12px}
+
+  .bar{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .btn{min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+  .btn.primary{background:var(--brand);color:#fff;flex:1}
+  .btn.ink{background:var(--ink);color:#fff;flex:1}
+  .btn[disabled]{opacity:.4;cursor:default}
+  .btn svg{width:18px;height:18px}
+  .tools{display:flex;gap:8px;margin-top:10px}
+  .tools .btn{flex:1;padding:0 10px;font-size:13px;min-height:44px}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .gc{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer}
+  .gc .in{position:relative;width:100%;aspect-ratio:360/394}
+  .gc.cur{box-shadow:0 0 0 2px var(--ink)}
+  .gc .tag{position:absolute;left:8px;top:8px;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brand);background:var(--surface);border-radius:999px;padding:1px 7px;z-index:5}
+  .note{font-size:12.5px;color:var(--soft);margin-top:10px}
+</style>
+
+<div class="wrap">
+  <h1>Edit the layout</h1>
+  <p class="lead">Make a fave look the way you'd lay it out. Tap <b>Edit layout</b>, then drag a piece to move it, pinch to resize and twist to rotate. On a computer: drag, scroll to resize, or use the corner handle.</p>
+
+  <div class="chips" id="outfits"></div>
+  <div class="board" id="board"></div>
+  <div class="bar" id="bar"></div>
+  <div id="editTools"></div>
+
+  <div class="lab" id="startLab" hidden>Start from</div>
+  <div class="chips" id="starts" hidden></div>
+
+  <div class="lab">In the Faves grid</div>
+  <div class="grid" id="grid"></div>
+  <p class="note">The grid cards use the same layout, so what you arrange is what you see everywhere. Saved per outfit, in this browser for now.</p>
+</div>
+
+<script>
+const D = /*PHOTOS*/;
+const items = D.items;
+const OUT = [4,7,3,2,5].map(i => D.outfits[i]);
+const NAMES = ['Hat + jacket','Summer','Two layers','Plain four','Dress'];
+const ROLE = {Jackets:'outer',Jumpers:'mid',Knitwear:'mid',Tops:'top',Shirts:'top',Pants:'bottom',Jeans:'bottom',Shorts:'bottom',Skirts:'bottom',Dresses:'dress',Hats:'hat',Shoes:'shoes',Accessories:'acc'};
+function parts(o){
+  const ps = o.ids.map(id => ({...items[id], id, role: ROLE[items[id].c] || 'acc'}));
+  const take = r => { const i = ps.findIndex(p => p.role === r); return i < 0 ? null : ps.splice(i,1)[0]; };
+  const top = take('top'), dress = take('dress'), bottom = take('bottom') || dress, hat = take('hat');
+  const layers = ps.filter(p => p.role==='outer' || p.role==='mid').sort((a,b)=>a.role==='outer'?-1:1);
+  return {top, bottom, dress: !!dress, hat, layers, feet: ps.filter(p => !layers.includes(p))};
+}
+
+/* ---- starting points. Each returns rects in percent of the board; a rect is
+   turned into centre, size and rotation so editing starts from something good. */
+const W = 360, H = 394;
+function fromRect(r, z){ return {x: r.x + r.w/2, y: r.y + r.h/2, s: Math.min(r.w/100, r.h/100*H/W), r: r.rot||0, z}; }
+const TEMPLATES = {
+  stacked(o){
+    const {top,bottom,dress,hat,layers,feet} = parts(o), rows = [];
+    if(hat) rows.push({ps:[hat], h:13});
+    if(layers.length) rows.push({ps:layers, h:21});
+    if(top) rows.push({ps:[top], h:23});
+    rows.push({ps:[bottom], h: dress ? 52 : 30});
+    if(feet.length) rows.push({ps:feet, h:14});
+    const k = 96 / rows.reduce((a,r)=>a+r.h,0); let y = 2, out = {};
+    rows.forEach(row => { const h = row.h*k, w = Math.min(100/row.ps.length, row.ps.length>1 ? 36 : 56);
+      row.ps.forEach((p,i)=>{ const cx = row.ps.length===1 ? 50 : 50 + (i-(row.ps.length-1)/2)*(w+2);
+        out[p.id] = fromRect({x:cx-w/2,y,w,h}, 1); }); y += h; });
+    return out;
+  },
+  shelf(o){
+    const {top,bottom,dress,hat,layers,feet} = parts(o), side = [hat,...layers,...feet].filter(Boolean), bw = side.length ? 62 : 100, out = {};
+    if(dress) out[bottom.id] = fromRect({x:4,y:3,w:bw-8,h:94}, 1);
+    else { out[top.id] = fromRect({x:2,y:2,w:bw-4,h:50}, 2); out[bottom.id] = fromRect({x:6,y:44,w:bw-12,h:54}, 1); }
+    const n = side.length, y0 = 13, avail = 98-y0, gap = 2, h = Math.min(29,(avail-gap*(n-1))/n), st = y0 + (avail-(h*n+gap*(n-1)))/2;
+    side.forEach((p,i)=>{ out[p.id] = fromRect({x:bw+1.5,y:st+i*(h+gap),w:100-bw-3,h}, 1); });
+    return out;
+  },
+  flat(o){
+    const {top,bottom,dress,hat,layers,feet} = parts(o), y0 = hat ? 13 : 3, out = {};
+    if(hat) out[hat.id] = fromRect({x:37,y:0,w:26,h:20,rot:3}, 5);
+    if(dress){
+      out[bottom.id] = fromRect({x:20,y:y0-2,w:60,h:100-y0}, 2);
+      layers.forEach((p,i)=>{ out[p.id] = fromRect(i===0 ? {x:58,y:y0+2,w:42,h:42,rot:5} : {x:0,y:y0+4,w:42,h:38,rot:-5}, 1); });
+    } else {
+      const l = layers.length, tx = l===1 ? 4 : 22, tw = l===1 ? 54 : 56;
+      if(l===1) out[layers[0].id] = fromRect({x:40,y:y0,w:58,h:48,rot:4}, 1);
+      if(l>=2){ out[layers[0].id] = fromRect({x:0,y:y0+1,w:44,h:42,rot:-5}, 1); out[layers[1].id] = fromRect({x:56,y:y0+1,w:44,h:42,rot:5}, 1); }
+      out[top.id] = fromRect({x:tx,y:y0,w:tw,h:44,rot:-2}, 3);
+      out[bottom.id] = fromRect({x:28,y:y0+30,w:46,h:100-(y0+30)-1,rot:1}, 2);
+    }
+    feet.forEach((p,i)=>{ out[p.id] = fromRect(i===0 ? {x:1,y:70,w:32,h:28,rot:-4} : i===1 ? {x:68,y:72,w:30,h:26,rot:4} : {x:68,y:50,w:28,h:22,rot:3}, 4); });
+    return out;
+  }
+};
+const START_NAMES = {stacked:'Stacked', shelf:'Shelf', flat:'Flat-lay'};
+
+/* ---- state ---------------------------------------------------------------- */
+let cur = 0, editing = false, selId = null;
+const store = { get(k){ try{ return JSON.parse(localStorage.getItem('layout:'+k)); }catch(e){ return null; } },
+                set(k,v){ try{ v ? localStorage.setItem('layout:'+k, JSON.stringify(v)) : localStorage.removeItem('layout:'+k); }catch(e){} } };
+const mem = {};                                               // fallback when storage is unavailable
+const key = o => o.key;
+const saved = o => mem[key(o)] || store.get(key(o));
+let work = null;                                              // layout being edited
+const layoutOf = o => (editing && o===OUT[cur] && work) || saved(o) || TEMPLATES.flat(o);
+const isCustom = o => !!saved(o);
+
+const HEART = `<span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg></span>`;
+const HANDLE = `<span class="hd" data-h="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a7 7 0 0 0 12 0M18 10a7 7 0 0 0-12 0"/><path d="M4 12h3M17 12h3"/></svg></span>`;
+function pieceHtml(p, L, withHandle){
+  const t = L[p.id]; if(!t) return '';
+  return `<div class="pc ${withHandle && p.id===selId ? 'sel' : ''}" data-id="${p.id}" style="left:${t.x}%;top:${t.y}%;width:${t.s*100}%;z-index:${t.z};transform:translate(-50%,-50%) rotate(${t.r}deg)"><img src="${p.u}" alt="${p.n}">${withHandle ? HANDLE : ''}</div>`;
+}
+const allPieces = o => o.ids.map(id => ({...items[id], id}));
+function cardInner(o, L, handles){ return allPieces(o).map(p => pieceHtml(p, L, handles)).join(''); }
+
+/* ---- rendering ------------------------------------------------------------ */
+const $ = id => document.getElementById(id);
+function render(){
+  const o = OUT[cur], L = layoutOf(o);
+  $('outfits').innerHTML = OUT.map((x,i)=>`<button class="chip" aria-pressed="${i===cur}" data-i="${i}">${NAMES[i]}</button>`).join('');
+  const b = $('board'); b.className = 'board' + (editing ? ' editing' : '');
+  b.innerHTML = HEART + cardInner(o, L, editing) + (editing && !selId ? `<div class="hint"><span>Drag a piece. Pinch to resize and twist.</span></div>` : '');
+  $('bar').innerHTML = editing
+    ? `<button class="btn" id="cancel">Cancel</button><button class="btn ink" id="done">Save layout</button>`
+    : `<button class="btn primary" id="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>Edit layout</button>` + (isCustom(o) ? `<button class="btn" id="reset">Reset</button>` : '');
+  $('editTools').innerHTML = editing ? `<div class="tools"><button class="btn" id="front" ${selId?'':'disabled'}>Bring forward</button><button class="btn" id="back" ${selId?'':'disabled'}>Send back</button></div>` : '';
+  $('startLab').hidden = $('starts').hidden = !editing;
+  $('starts').innerHTML = editing ? Object.keys(START_NAMES).map(k=>`<button class="chip" data-start="${k}" aria-pressed="false">${START_NAMES[k]}</button>`).join('') : '';
+  renderGrid();
+}
+function renderGrid(){
+  $('grid').innerHTML = [0,1,2,3,4].map(i => { const o = OUT[i];
+    return `<div class="gc ${i===cur?'cur':''}" data-g="${i}">${isCustom(o)?'<span class="tag">Custom</span>':''}<div class="in">${cardInner(o, layoutOf(o), false)}</div></div>`; }).join('');
+}
+function patchBoard(){      // keep gesture smooth: update styles only
+  const o = OUT[cur], b = $('board');
+  allPieces(o).forEach(p => { const el = b.querySelector(`.pc[data-id="${p.id}"]`), t = work[p.id]; if(!el||!t) return;
+    el.style.left = t.x+'%'; el.style.top = t.y+'%'; el.style.width = t.s*100+'%'; el.style.zIndex = t.z; el.style.transform = `translate(-50%,-50%) rotate(${t.r}deg)`; });
+}
+function select(id){ selId = id; document.querySelectorAll('#board .pc').forEach(el => el.classList.toggle('sel', el.dataset.id===id));
+  const h = document.querySelector('#board .hint'); if(h) h.remove();
+  ['front','back'].forEach(k => { const el = $(k); if(el) el.disabled = !id; }); }
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+/* ---- gestures: one finger drags; two fingers resize and rotate; handle does both ---- */
+const board = $('board'), ptrs = new Map();
+let g = null;    // {mode, id, start layout, anchors}
+function topZ(){ return Math.max(...Object.values(work).map(t=>t.z)); }
+function begin(){
+  if(!selId || !work[selId]){ g = null; return; }
+  const t = work[selId], pts = [...ptrs.values()];
+  g = { id: selId, t0: {...t}, n: pts.length, p0: pts.map(p=>({x:p.x,y:p.y})) };
+  if(pts.length >= 2){ const [a,b] = pts; g.d0 = Math.hypot(b.x-a.x,b.y-a.y) || 1; g.a0 = Math.atan2(b.y-a.y,b.x-a.x); g.m0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+}
+board.addEventListener('pointerdown', e => {
+  if(!editing) return;
+  const rect = board.getBoundingClientRect(), hd = e.target.closest('.hd'), pcEl = e.target.closest('.pc');
+  if(hd){ e.preventDefault(); board.setPointerCapture(e.pointerId);
+    const el = hd.parentElement, c = el.getBoundingClientRect(), cx = c.left + c.width/2, cy = c.top + c.height/2;
+    g = { mode:'handle', id: el.dataset.id, t0:{...work[el.dataset.id]}, cx, cy, d0: Math.hypot(e.clientX-cx,e.clientY-cy)||1, a0: Math.atan2(e.clientY-cy,e.clientX-cx) };
+    ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); return; }
+  if(pcEl){
+    e.preventDefault(); board.setPointerCapture(e.pointerId);
+    if(ptrs.size === 0 || pcEl.dataset.id !== selId){ if(ptrs.size === 0) { select(pcEl.dataset.id); } }
+    ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
+    if(ptrs.size === 1){ const t = work[selId]; if(t.z < topZ()){ t.z = topZ()+1; patchBoard(); } }
+    begin();
+  } else if(selId && ptrs.size === 1){            // a second finger anywhere joins the pinch
+    e.preventDefault(); board.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY}); begin();
+  } else if(!ptrs.size){ select(null); render(); }
+});
+board.addEventListener('pointermove', e => {
+  if(!editing || !ptrs.has(e.pointerId) || !g) return;
+  ptrs.set(e.pointerId, {x:e.clientX,y:e.clientY});
+  const rect = board.getBoundingClientRect(), t = work[g.id];
+  if(g.mode === 'handle'){
+    const d = Math.hypot(e.clientX-g.cx,e.clientY-g.cy), a = Math.atan2(e.clientY-g.cy,e.clientX-g.cx);
+    t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (a-g.a0)*180/Math.PI)*10)/10;
+  } else {
+    const pts = [...ptrs.values()];
+    if(pts.length === 1 && g.n === 1){
+      t.x = clamp(g.t0.x + (pts[0].x-g.p0[0].x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (pts[0].y-g.p0[0].y)/rect.height*100, 0, 100);
+    } else if(pts.length >= 2 && g.n >= 2){
+      const [a,b] = pts, d = Math.hypot(b.x-a.x,b.y-a.y), ang = Math.atan2(b.y-a.y,b.x-a.x), m = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      t.s = clamp(g.t0.s * d/g.d0, .1, 1); t.r = Math.round((g.t0.r + (ang-g.a0)*180/Math.PI)*10)/10;
+      t.x = clamp(g.t0.x + (m.x-g.m0.x)/rect.width*100, 0, 100); t.y = clamp(g.t0.y + (m.y-g.m0.y)/rect.height*100, 0, 100);
+    }
+  }
+  patchBoard(); renderGridLive();
+});
+function up(e){ if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if(g && g.mode==='handle'){ g = null; return; }
+  if(ptrs.size) begin(); else g = null; }
+board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
+board.addEventListener('wheel', e => {            // computer: scroll to resize, alt-scroll to rotate
+  if(!editing || !selId) return; e.preventDefault(); const t = work[selId];
+  if(e.altKey) t.r += e.deltaY * .15; else t.s = clamp(t.s * Math.exp(-e.deltaY*.0015), .1, 1);
+  patchBoard(); renderGridLive();
+}, {passive:false});
+let raf = 0; function renderGridLive(){ if(raf) return; raf = requestAnimationFrame(()=>{ raf = 0; renderGrid(); }); }
+
+/* ---- buttons ------------------------------------------------------------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, .gc'); if(!t) return;
+  const o = OUT[cur];
+  if(t.dataset.i !== undefined){ if(editing) return; cur = +t.dataset.i; render(); }
+  else if(t.dataset.g !== undefined){ if(editing) return; cur = +t.dataset.g; render(); }
+  else if(t.id === 'edit'){ work = JSON.parse(JSON.stringify(saved(o) || TEMPLATES.flat(o))); editing = true; selId = null; render(); }
+  else if(t.id === 'cancel'){ editing = false; work = null; selId = null; render(); }
+  else if(t.id === 'done'){ mem[key(o)] = work; store.set(key(o), work); editing = false; work = null; selId = null; render(); }
+  else if(t.id === 'reset'){ delete mem[key(o)]; store.set(key(o), null); render(); }
+  else if(t.dataset.start){ work = TEMPLATES[t.dataset.start](o); selId = null; render(); }
+  else if(t.id === 'front' && selId){ work[selId].z = topZ()+1; patchBoard(); }
+  else if(t.id === 'back' && selId){ const m = Math.min(...Object.values(work).map(x=>x.z)); work[selId].z = m-1; patchBoard(); }
+});
+render();
+window.__test = { get work(){ return work; }, get selId(){ return selId; } };
+</script>
