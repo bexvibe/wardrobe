@@ -6534,6 +6534,10 @@ function heroDealStart(){
     if(!card || !card.offsetWidth) return;
     const ghost = card.cloneNode(true);
     ghost.classList.add('hero-leaving');
+    // The copy must not share the card's key, or a redraw that lands while it
+    // is still flying (a quick second shuffle) takes the copy for the card
+    // and throws the real one away.
+    ghost.removeAttribute('data-key');
     ['onclick', 'onkeydown', 'tabindex', 'role', 'aria-label', 'aria-haspopup'].forEach(a => ghost.removeAttribute(a));
     ghost.setAttribute('aria-hidden', 'true');
     ghost.querySelectorAll('button').forEach(b => { b.tabIndex = -1; b.removeAttribute('onclick'); });

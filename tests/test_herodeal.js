@@ -35,6 +35,10 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   check('tapping again straight away never leaves more than one card in the air', await p.evaluate(()=>document.querySelectorAll('#outfit-hero > .hero-leaving').length) <= 3);
   await p.waitForTimeout(800);
   check('and they all land', await p.evaluate(()=>!document.querySelector('.hero-leaving')));
+  // Shuffling flat out, then stopping, leaves the deck where it was: one card.
+  for(let i=0;i<30;i++){ await p.evaluate(()=>shuffleHero()); await p.waitForTimeout(12); }
+  await p.waitForTimeout(900);
+  check('after a flurry of shuffles the featured card is still there', await p.evaluate(()=>document.querySelectorAll('#outfit-hero > .hero-feature:not(.hero-leaving)').length===1 && document.querySelector('#outfit-hero').offsetHeight>200));
   const t = await p.evaluate(()=>{ const t0=performance.now(); return 0; });
 
   // ---- the padlocks, in the popup ----
