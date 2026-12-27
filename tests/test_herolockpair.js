@@ -28,7 +28,7 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
     check('the pair has two locks', await p.locator('#hero-pop-body .hero-slot.pair .hero-lock').count()===2);
     const pos = await p.evaluate(()=>[...document.querySelectorAll('#hero-pop-body .hero-slot.pair .hero-lock')].map(e=>e.getBoundingClientRect().left));
     check('side by side, one under each photo', pos[0] < pos[1] - 20, JSON.stringify(pos));
-    await p.screenshot({path:'tests/shots/herolockpair.png'});
+    await p.screenshot({path:path.join(__dirname,'shots/herolockpair.png')});
     const ids = await p.evaluate(()=>[heroCombo.overtop.id, heroCombo.top.id]);
     await p.click('#hero-pop-body .hero-slot.pair .hero-lock.pl'); await p.waitForTimeout(400);
     const st = await p.evaluate(([o,t])=>({o:heroPieceLocked(heroCombo.overtop), t:heroPieceLocked(heroCombo.top), same: heroCombo.overtop.id===o && heroCombo.top.id===t}), ids);
