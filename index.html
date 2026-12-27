@@ -1864,6 +1864,10 @@
     flex:none;box-shadow:none;border:1px solid var(--line);margin-right:0;
   }
   .outfit-bar .filters-fab.in-head.active{border-color:var(--accent);}
+  /* The row runs to the edges of the screen rather than stopping at the page's
+     margin: it starts where everything else does, and chips slide out past
+     the edge as it scrolls. */
+  .tabs.outfit-bar{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;scroll-padding-left:16px;}
   .outfit-bar .bar-seg,.outfit-bar .bar-chips{display:contents;}
   .outfit-bar .tab.quick-faves{gap:6px;}
   .outfit-bar .tab .fave-chip-heart{width:14px;height:14px;}
