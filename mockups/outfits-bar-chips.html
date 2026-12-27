@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Your most-used filters in the top bar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--accent-soft:#D5D2CC;--brand:#756694;
+    --btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.07);--sans:'Figtree',system-ui,sans-serif;--disp:'Bricolage Grotesque',var(--sans)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#EFEDE9;color:var(--ink);font:15px/1.45 var(--sans);padding:26px 14px 70px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-family:var(--disp);font-weight:600;font-size:28px;margin:0}
+  .lead{color:#66625C;max-width:64ch;margin:8px 0 0;font-size:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:26px;margin-top:26px}
+  .opt{width:372px;max-width:100%}
+  .opt h2{font-family:var(--disp);font-weight:600;font-size:19px;margin:0 0 2px}
+  .opt > p{margin:0 0 10px;color:#5a564f;font-size:13.5px;min-height:62px}
+
+  .phone{position:relative;height:660px;background:var(--page);border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px #1b1b1d,0 12px 34px rgba(0,0,0,.2)}
+  .top{padding:18px 16px 0}
+  .head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+  .head b{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .newfave{background:var(--ink);color:var(--page);border-radius:999px;padding:0 18px;min-height:42px;display:flex;align-items:center;font-weight:600;font-size:14px;gap:6px}
+
+  /* the bar: layout switch, Filters, Faves, then the pinned filters */
+  .bar{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:4px 16px 6px;margin:0 -16px;scrollbar-width:none}
+  .bar::-webkit-scrollbar{display:none}
+  .seg{flex:none;display:flex;background:var(--accent-soft);border-radius:999px;padding:3px}
+  .seg i{width:38px;height:36px;border-radius:999px;display:grid;place-items:center;color:var(--soft)}
+  .seg i.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .seg svg{width:19px;height:19px}
+  .pill{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 14px var(--sans);display:flex;align-items:center;gap:7px;cursor:pointer}
+  .pill svg{width:17px;height:17px}
+  .pill.on{background:var(--accent-soft);box-shadow:none}
+  .pill .x{width:16px;height:16px;color:var(--soft)}
+  .pill.add{background:transparent;box-shadow:none;border:1.5px dashed #b8b4ac;color:var(--soft);padding:0 14px}
+  .pill.pinned{animation:pop .22s ease-out}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+  .heart{color:#E4607F}
+
+  .ghost{margin:16px 16px 0;height:250px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.7;display:grid;place-items:center;color:#aaa6a0;font-size:12px}
+  .ghost2{margin:14px 16px 0;height:100px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.5}
+  .scrim{position:absolute;inset:0;background:rgba(18,18,18,.22);z-index:5}
+
+  /* a sheet from the bottom */
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--page);border-radius:22px 22px 0 0;padding:8px 16px 18px;box-shadow:0 -10px 34px rgba(0,0,0,.18)}
+  .grip{width:38px;height:4px;border-radius:999px;background:var(--line);margin:4px auto 12px}
+  .sheet h3{font-family:var(--disp);font-size:20px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--soft);font-size:13px;margin:0 0 12px}
+  .lab{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:14px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:500 14px var(--sans)}
+  .tag .n{color:var(--soft);font-size:12px}
+  .tag .pin{width:30px;height:30px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:#a9a59d;cursor:pointer}
+  .tag .pin svg{width:17px;height:17px}
+  .tag.p{background:var(--accent-soft);border-color:transparent}
+  .tag.p .pin{background:var(--ink);color:#fff}
+  .done{width:100%;min-height:50px;border:0;border-radius:999px;background:var(--ink);color:var(--page);font:600 15px var(--sans);margin-top:14px;cursor:pointer}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .nm{flex:1;font-weight:500}
+  .row .ct{color:var(--soft);font-size:13px}
+  .grab{color:#b5b1a9;width:18px;height:18px}
+  .sw{position:relative;width:46px;height:28px;border-radius:999px;background:#c8c4bc;border:0;padding:0;cursor:pointer;transition:background .15s}
+  .sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+  .sw.on{background:var(--ink)}.sw.on:after{transform:translateX(18px)}
+  .sw[disabled]{opacity:.4}
+  .note{font-size:12px;color:var(--soft);margin-top:8px}
+
+  /* C: a small popover under the bar */
+  .pop{position:absolute;left:14px;right:14px;top:174px;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.2)}
+  .pop:before{content:"";position:absolute;top:-7px;right:36px;width:14px;height:14px;background:var(--surface);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+  .pop h4{margin:0 0 2px;font:600 15px var(--sans)}
+  .sug{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);cursor:pointer}
+  .sug b{font-weight:500;color:var(--soft);font-size:12px}
+  .sug svg{width:15px;height:15px}
+  .mine{display:flex;flex-wrap:wrap;gap:8px}
+  .mine .sug{background:var(--accent-soft);border-color:transparent}
+
+  /* D: the choice is one control */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--accent-soft);border-radius:999px;padding:4px;margin:6px 0 4px}
+  .modes button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:600 14px var(--sans);cursor:pointer}
+  .modes button.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .auto-badge{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--brand);margin-left:2px}
+</style>
+
+<div class="wrap">
+  <h1>Your most-used filters, in the top bar</h1>
+  <p class="lead">Next to Faves, the bar can hold a few filters you reach for most, so the common narrowing is one tap. Four ways to choose which ones. Everything here is live: tap to try it. The bar at the top of each phone updates as you go.</p>
+  <div class="opts" id="out"></div>
+</div>
+
+<script>
+const TAGS = [['summer',24],['work',18],['weekend',15],['date night',9],['travel',7],['linen',6],['cosy',5],['gym',3]];
+const ic = {
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l4.5-4.2 3.5 3.2 2.5-2.3 5 4"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
+  sl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  grab:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg>'
+};
+const MAX = 4;
+const S = { A:{pins:['summer','work']}, B:{pins:['summer','work'],open:false}, C:{pins:['summer','work'],open:true}, D:{mode:'auto',pins:['summer','work','travel']} };
+const on = new Set();      // a filter that is switched on, shared by the bars
+const sorted = () => TAGS.map(t=>t[0]);
+const cnt = n => TAGS.find(t=>t[0]===n)[1];
+
+function bar(list, extra){
+  return `<div class="bar"><div class="seg"><i class="on">${ic.grid}</i><i>${ic.list}</i></div>
+    <button class="pill">${ic.sl}Filters</button>
+    <button class="pill"><span class="heart">${ic.heart}</span>Faves</button>
+    ${list.map(t=>`<button class="pill ${on.has(t)?'on':''}" data-on="${t}">${t}</button>`).join('')}${extra||''}</div>`;
+}
+const head = `<div class="head"><b>Outfits</b><span class="newfave">${ic.plus.replace('<svg','<svg width="16" height="16"')}New fave</span></div>`;
+const ghosts = `<div class="ghost">featured outfit</div><div class="ghost2"></div>`;
+const phone = (inner, over) => `<div class="phone"><div class="top">${head}${inner}</div>${ghosts}${over||''}</div>`;
+
+/* A · pin in the Filters sheet */
+function A(){
+  const p = S.A.pins;
+  return phone(bar(p), `<div class="scrim"></div><div class="sheet"><div class="grip"></div>
+    <h3>Filters</h3><p class="sub">Tap the pin on a tag to keep it in the bar.</p>
+    <div class="lab">Tags</div>
+    <div class="chips">${TAGS.map(([t,n])=>`<span class="tag ${p.includes(t)?'p':''}">${t} <span class="n">${n}</span>
+      <button class="pin" data-pin="${t}" aria-label="Pin ${t}">${ic.pin}</button></span>`).join('')}</div>
+    <p class="note">${p.length} of ${MAX} in the bar${p.length>=MAX?' · full: unpin one to add another':''}</p></div>`);
+}
+/* B · a + at the end of the bar, a list with switches */
+function B(){
+  const p = S.B.pins;
+  const over = S.B.open ? `<div class="scrim" data-act="Bclose"></div><div class="sheet"><div class="grip"></div>
+    <h3>Show in bar</h3><p class="sub">Most used first. Up to ${MAX}.</p>
+    ${TAGS.map(([t,n])=>`<div class="row"><span class="grab">${ic.grab}</span><span class="nm">${t}</span><span class="ct">${n} pieces</span>
+      <button class="sw ${p.includes(t)?'on':''}" data-sw="${t}" ${!p.includes(t)&&p.length>=MAX?'disabled':''} aria-label="${t}"></button></div>`).join('')}
+    <button class="done" data-act="Bclose">Done</button></div>` : '';
+  return phone(bar(p, `<button class="pill add" data-act="Bopen" aria-label="Choose filters for the bar">${ic.plus}</button>`), over);
+}
+/* C · a dashed + that opens suggestions under the bar */
+function C(){
+  const p = S.C.pins, rest = sorted().filter(t=>!p.includes(t)).slice(0,6);
+  const over = S.C.open ? `<div class="scrim" data-act="Cclose"></div><div class="pop"><h4>Add to your bar</h4><p class="sub" style="margin-bottom:10px">Your most used, tap to add.</p>
+    <div class="mine" style="margin-bottom:10px">${rest.map(t=>`<button class="sug" data-add="${t}" style="background:#fff;border-color:var(--line)">${ic.plus}${t} <b>${cnt(t)}</b></button>`).join('')}</div>
+    ${p.length?`<div class="lab" style="margin-top:6px">In your bar</div><div class="mine">${p.map(t=>`<button class="sug" data-rm="${t}">${t}${ic.x}</button>`).join('')}</div>`:''}
+    <p class="note">${p.length} of ${MAX}</p></div>` : '';
+  return phone(bar(p, `<button class="pill add" data-act="Copen" aria-label="Add a filter to the bar">${ic.plus}</button>`), over);
+}
+/* D · automatic, or your own picks */
+function D(){
+  const auto = S.D.mode === 'auto', p = auto ? sorted().slice(0,3) : S.D.pins;
+  return phone(bar(p), `<div class="scrim"></div><div class="sheet"><div class="grip"></div>
+    <h3>Filters</h3><p class="sub">What sits in the top bar next to Faves.</p>
+    <div class="modes"><button class="${auto?'on':''}" data-mode="auto">Most used</button><button class="${auto?'':'on'}" data-mode="mine">My picks</button></div>
+    <p class="note" style="margin:0 0 6px">${auto?'The three tags on the most pieces. It follows your wardrobe as it changes.':'Choose up to '+MAX+'.'}</p>
+    <div class="lab">Tags</div>
+    <div class="chips">${TAGS.map(([t,n])=>{
+      const sel = p.includes(t);
+      return `<button class="sug" data-pk="${t}" style="${sel?'background:var(--accent-soft);border-color:transparent':''};${auto?'opacity:'+(sel?1:.55)+';pointer-events:none':''}">${sel?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}${t} <b>${n}</b></button>`; }).join('')}</div></div>`);
+}
+const OPTS = [
+  ['A','A · Pin it in Filters','Each tag in the Filters sheet gets a pin. Pin it, and it shows up in the bar behind. You are already in the place where you choose tags, so nothing new to learn.',A],
+  ['B','B · A + on the bar','A small + at the end of the bar opens "Show in bar": your tags, most used first, each with a switch. Obvious from the bar itself, and it is where you would look.',B],
+  ['C','C · Suggestions under the bar','A dashed + opens a small popover of your most used tags that are not in the bar yet. One tap adds each. Quickest of the four, and the list stays short.',C],
+  ['D','D · Automatic, or mine','The bar fills itself with your three most used tags and follows your wardrobe. Switch to My picks in Filters if you would rather choose.',D]
+];
+function paint(){
+  document.getElementById('out').innerHTML = OPTS.map(([k,t,n,f])=>`<div class="opt" id="o${k}"><h2>${t}</h2><p>${n}</p>${f()}</div>`).join('');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pin],[data-sw],[data-act],[data-add],[data-rm],[data-mode],[data-pk],[data-on]'); if(!t) return;
+  const opt = t.closest('.opt'); const k = opt ? opt.id.slice(1) : null;
+  const toggle = (arr, v) => { const i = arr.indexOf(v); if(i>=0) arr.splice(i,1); else if(arr.length<MAX) arr.push(v); };
+  if(t.dataset.on){ on.has(t.dataset.on) ? on.delete(t.dataset.on) : on.add(t.dataset.on); }
+  else if(t.dataset.pin) toggle(S.A.pins, t.dataset.pin);
+  else if(t.dataset.sw) toggle(S.B.pins, t.dataset.sw);
+  else if(t.dataset.add){ if(S.C.pins.length<MAX) S.C.pins.push(t.dataset.add); }
+  else if(t.dataset.rm) S.C.pins.splice(S.C.pins.indexOf(t.dataset.rm),1);
+  else if(t.dataset.mode) S.D.mode = t.dataset.mode;
+  else if(t.dataset.pk) toggle(S.D.pins, t.dataset.pk);
+  else if(t.dataset.act === 'Bopen') S.B.open = true;
+  else if(t.dataset.act === 'Bclose') S.B.open = false;
+  else if(t.dataset.act === 'Copen') S.C.open = true;
+  else if(t.dataset.act === 'Cclose') S.C.open = false;
+  paint();
+});
+paint();
+</script>
