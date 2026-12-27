@@ -35,7 +35,7 @@
     if (!localStorage.getItem(window.__FAKE_DB_KEY)) {
       localStorage.setItem(window.__FAKE_DB_KEY, JSON.stringify({
         items: starSample(t('items')), saved_outfits: t('saved_outfits'), hidden_combos: [],
-        outfit_extras: t('outfit_extras'), outfit_inspo: [], outfit_layouts: [], capsules: t('capsules'),
+        outfit_extras: t('outfit_extras'), outfit_inspo: [], outfit_layouts: [], pinned_filters: [], capsules: t('capsules'),
         capsule_items: t('capsule_items'), storage: {}
       }));
     }
@@ -49,6 +49,10 @@
     }
     // Arranging an outfit is a table of its own, so a demo kept before it
     // existed gets one too.
+    if (kept && !kept.pinned_filters) {
+      kept.pinned_filters = [];
+      localStorage.setItem(window.__FAKE_DB_KEY, JSON.stringify(kept));
+    }
     if (kept && !kept.outfit_layouts) {
       kept.outfit_layouts = [];
       localStorage.setItem(window.__FAKE_DB_KEY, JSON.stringify(kept));

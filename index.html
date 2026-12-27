@@ -2276,8 +2276,8 @@
   }
   .pin-corner .pin-ic{width:16px;height:16px;}
   .pin-corner.on{background:var(--ink);color:#fff;}
-  .outfit-bar .tab.pin-add{flex:none;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;}
-  .outfit-bar .tab.pin-add svg{width:18px;height:18px;display:block;}
+  .outfit-bar .tab.pin-add{flex:none;gap:6px;display:inline-flex;align-items:center;justify-content:center;}
+  .outfit-bar .tab.pin-add svg{width:16px;height:16px;display:block;flex:none;}
   .outfit-bar .tab .pin-lead{display:inline-flex;align-items:center;}
   .outfit-bar .tab .chip-thumb{width:24px;height:24px;padding:2px;border-radius:6px;margin-left:-6px;margin-right:6px;}
 
@@ -3943,6 +3943,7 @@ function loadPinned(){
   }catch(e){ return []; }
 }
 let pinned = loadPinned();
+let pinsAvailable = false;   // the pinned_filters table exists
 let pinMode = false;     // the Filters sheet is picking pins, not filters
 let pinDraft = [];       // what Save will keep
 const pinHas = (list, kind, key) => list.some(e => e[0] === kind && String(e[1]) === String(key));
@@ -4004,11 +4005,15 @@ function pinToggle(kind, key){
   if(i >= 0) pinDraft.splice(i, 1); else pinDraft.push([kind, key]);
   if(filterPage) renderPickerGallery(filterPage); else renderFilterControlsBody();
 }
-function savePins(){
+async function savePins(){
   pinned = pinDraft.filter(e => pinInfo(e[0], e[1]));
   try{ localStorage.setItem(PIN_KEY, JSON.stringify(pinned)); }catch(e){}
   closeFilterSheet();
   renderOutfitBar();
+  if(!pinsAvailable) return;
+  const { error } = await client().from('pinned_filters').upsert(
+    { id: 'bar', pins: pinned, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  if(error) dbFail(error, 'Pins saved on this device only — check connection');
 }
 const pinMark = on => `<span class="pin-mark ${on ? 'on' : ''}" aria-hidden="true">${PIN_SVG(on)}</span>`;
 // What is pinned inside one section, as words for its row.
@@ -8739,11 +8744,12 @@ async function fetchCapsuleRows(db){
 
 async function loadAll(){
   const db = client();
-  const [itemsRes, outfitsRes, extrasRes, layoutsRes, inspoRes, capsuleRows] = await Promise.all([
+  const [itemsRes, outfitsRes, extrasRes, layoutsRes, pinsRes, inspoRes, capsuleRows] = await Promise.all([
     db.from('items').select('*').order('created_at', { ascending: true }),
     db.from('saved_outfits').select('*').is('archived_at', null).order('created_at', { ascending: true }),
     db.from('outfit_extras').select('combo_key, extra_ids'),
     db.from('outfit_layouts').select('combo_key, layout'),
+    db.from('pinned_filters').select('id, pins').eq('id', 'bar'),
     db.from('outfit_inspo').select('*').is('archived_at', null).order('created_at', { ascending: true }),
     fetchCapsuleRows(db)
   ]);
@@ -8779,6 +8785,19 @@ async function loadAll(){
     (layoutsRes.data || []).forEach(r => {
       if(r.layout && typeof r.layout === 'object' && Object.keys(r.layout).length) outfitLayouts[r.combo_key] = r.layout;
     });
+  }
+
+  // Pinned filters too: kept in the database once supabase/add-pinned-filters.sql
+  // has been run, and on this device until then. The database wins when it has
+  // an answer, and a device that has pins the database has not seen yet hands
+  // them up, so nothing pinned before the table existed is lost.
+  pinsAvailable = !pinsRes.error;
+  if(pinsAvailable){
+    const row = (pinsRes.data || [])[0];
+    if(row && Array.isArray(row.pins)){
+      pinned = row.pins.filter(e => Array.isArray(e) && e.length === 2);
+      try{ localStorage.setItem(PIN_KEY, JSON.stringify(pinned)); }catch(e){}
+    } else if(pinned.length) client().from('pinned_filters').upsert({ id: 'bar', pins: pinned, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   }
 
   // Same arrangement as accessories: the table answers for itself, and the
@@ -9789,7 +9808,7 @@ function renderOutfitBar(){
   const chips = `<button class="tab quick-faves ${faves ? 'active' : ''}" type="button" aria-pressed="${faves}"
         onclick="setMode(appMode === 'saved' ? 'outfits' : 'saved')">${faveChipHeart(2)}<span>Faves</span></button>`
     + pinnedChipsHtml()
-    + (filterSheetHasContent() ? `<button class="tab pin-add" type="button" aria-label="Pin your top filters" title="Pin your top filters" onclick="openPinSheet()">${PLUS_SVG}</button>` : '')
+    + (filterSheetHasContent() ? `<button class="tab pin-add" type="button" aria-label="Pin your top filters" title="Pin your top filters" onclick="openPinSheet()">${PLUS_SVG}<span>Customize</span></button>` : '')
     + quickTags().map(t => `<button class="tab ${outfitTags.includes(t) ? 'active' : ''}" type="button"
         aria-pressed="${outfitTags.includes(t)}" onclick='setOutfitTag(${JSON.stringify(t)})'>${esc(t)}</button>`).join('');
   morphHtml(bar.querySelector('.bar-seg'), segHtml);
