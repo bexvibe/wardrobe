@@ -2964,6 +2964,28 @@ function tabForItem(item){ return shelfForItem(item); }
 // The wardrobe sends photoless pieces to their own tab so they are easy to
 // find and fix; anywhere that is asking what a thing IS wants this.
 function shelfForItem(item){ return CATEGORY_TO_TAB[item.category] || 'Other'; }
+// The wardrobe's own row of tabs. Accessories is too broad to be one tab, so
+// it is replaced by what is inside it (Bags, Belts, Jewellery...), and a tab
+// only appears when there is something in it.
+function accessoryKinds(){
+  return Object.keys(CATEGORY_TO_TAB).filter(k => CATEGORY_TO_TAB[k] === 'Accessories');
+}
+function itemInWardrobeTab(item, tab){
+  if(tab === 'All') return true;
+  if(tab === 'Accessories') return item.category === 'Accessories';
+  if(CATEGORY_TO_TAB[tab] === 'Accessories') return item.category === tab;
+  return shelfForItem(item) === tab;
+}
+function wardrobeTabs(){
+  const kinds = accessoryKinds();
+  const list = [];
+  TAB_ORDER.forEach(t => {
+    if(t === 'All') return;
+    if(t === 'Accessories') kinds.forEach(k => list.push(k));   // 'Accessories' itself is among them
+    else list.push(t);
+  });
+  return list.filter(t => ITEMS.some(i => itemInWardrobeTab(i, t)));
+}
 function itemsOnShelf(tab){ return ITEMS.filter(i => shelfForItem(i) === tab); }
 
 // ---- Outfit engine state ----
@@ -9295,7 +9317,10 @@ function renderTabs(){
   // Every shelf, whether or not you own something on it yet: an empty
   // Skirts tab is where a skirt goes, and the row scrolls sideways. The
   // ones you own nothing in wait at the end.
-  const categories = orderedTabs(TAB_ORDER).map(t => `
+  const shown = wardrobeTabs();
+  // A tab that has emptied (the last piece moved or archived) lets go.
+  if(activeTab !== 'All' && !shown.includes(activeTab)) activeTab = 'All';
+  const categories = ['All'].concat(shown).map(t => `
     <button class="tab ${activeTab === t ? 'active' : ''}" onclick="setTab('${t}')">${t}</button>
   `).join('');
 
@@ -11634,7 +11659,7 @@ function itemMatchesSearch(item, search){
 
 function visibleFilteredItems(search){
   const filtered = ITEMS.filter(i=>{
-    if(activeTab !== 'All' && tabForItem(i) !== activeTab) return false;
+    if(!itemInWardrobeTab(i, activeTab)) return false;
     if(search && !itemMatchesSearch(i, search)) return false;
     return true;
   });

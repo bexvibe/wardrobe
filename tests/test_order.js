@@ -50,7 +50,7 @@ const counts = p => p.evaluate(()=>{
   const o = {};
   Array.from(document.querySelectorAll('#tabs .tab:not(.view-tab)')).forEach(e => {
     const t = e.textContent.trim();
-    if(t !== 'All') o[t] = itemsInTab(t).length;
+    if(t !== 'All') o[t] = ITEMS.filter(i => itemInWardrobeTab(i, t)).length;
   });
   return o;
 });
@@ -76,12 +76,12 @@ function wellOrdered(list, owned){
       wellOrdered(tabs, owned), tabs.join(', '));
     check('and there is no No Image tab: pieces sit under their category',
       !tabs.includes('No Image'), tabs.slice(-3).join(', '));
-    check('an empty category is still offered, just later',
-      tabs.includes('Skirts') && owned['Skirts']===0 &&
-      tabs.indexOf('Skirts') > tabs.indexOf('Jackets'), tabs.join(', '));
-    check('every category is there, none dropped',
-      tabs.length === (await p.evaluate(()=>TAB_ORDER.length)),
-      `${tabs.length} of ${await p.evaluate(()=>TAB_ORDER.length)}`);
+    check('an empty category gets no tab',
+      !tabs.includes('Skirts') && !tabs.includes('Swimwear'), tabs.join(', '));
+    check('every tab has something in it',
+      tabs.every(t => t === 'All' || owned[t] > 0), JSON.stringify(owned));
+    check('Accessories is replaced by what is inside it',
+      !tabs.includes('Accessories') || (await p.evaluate(()=>ITEMS.some(i=>i.category==='Accessories'))), tabs.join(', '));
     await p.close();
   }
 
@@ -123,7 +123,7 @@ function wellOrdered(list, owned){
     const tabs = await wardrobeTabs(p);
     const owned = await counts(p);
     check('a category you now own one of comes back up the list',
-      owned['Skirts']===1 && tabs.indexOf('Skirts') < tabs.indexOf('Jumpsuits'),
+      owned['Skirts']===1 && tabs.includes('Skirts') && tabs.indexOf('Skirts') < tabs.indexOf('Dresses'),
       tabs.join(', '));
     check('and it is back among the ones you own, in declared order',
       wellOrdered(tabs, owned), tabs.join(', '));

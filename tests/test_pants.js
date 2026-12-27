@@ -48,9 +48,8 @@ const tiles = p => p.evaluate(()=>document.querySelectorAll('#gallery .tile').le
       t.indexOf('Shorts') === t.indexOf('Pants') + 1, t.join(', '));
     // Skirts is on the list but owned of none, so it waits at the end with
     // the other empty shelves rather than between two you use.
-    check('and Skirts on the list, empty but ready',
-      t.includes('Skirts') && t.indexOf('Skirts') > t.indexOf('Jackets'),
-      t.join(', '));
+    check('and Skirts left off while there are none',
+      !t.includes('Skirts'), t.join(', '));
     check('and the word Bottoms is gone from the page',
       !(await p.evaluate(()=>/\bBottoms\b/.test(document.body.innerText))));
 
