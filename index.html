@@ -1724,6 +1724,7 @@
   .hero-badge svg{width:17px;height:17px;display:block;}
   .hero-slot .hero-badge{right:12px;bottom:12px;}
   .hero-badge.on{background:var(--ink);color:#fff;}
+  .hero-badge.board-lock{z-index:60;}
   /* The rule between the two halves of the page. */
   .gallery-title{
     display:flex;align-items:center;gap:12px;margin-top:6px;
@@ -6287,7 +6288,7 @@ function renderHero(){
       ${heroDressingHtml(c, 'extras')}
     </div>`);
   renderShuffleFab();
-  requestAnimationFrame(() => placeHeroLocks());
+  requestAnimationFrame(() => { placeHeroLocks(); placeBoardLocks(); });
 }
 
 // On Faves the featured outfit is a kept one, and a kept outfit can wear
@@ -6777,8 +6778,69 @@ function placeHeroLocks(root){
 document.addEventListener('load', e => {
   const t = e.target;
   if(t && t.matches && t.matches('.hero-slot > img')) placeHeroLocks(t.closest('.hero-spaces'));
+  if(t && t.matches && t.matches('.hero-board .lpc img')) placeBoardLocks(t.closest('.hero-board').parentElement);
 }, true);
-window.addEventListener('resize', () => placeHeroLocks());
+window.addEventListener('resize', () => { placeHeroLocks(); placeBoardLocks(); });
+
+// An outfit arranged by hand has no spaces to hang a padlock on, so each
+// piece gets one at its own lower right corner, wherever it was put: worked
+// out from where the piece is, how big, how turned, and the shape of its
+// photo. They show state only, like the spaces on the card; the popup is
+// where they are pressed. Kept off the heart, off the edges and off each other.
+function placeBoardLocks(root){
+  const c = heroCombo;
+  (root || document).querySelectorAll('.hero-board .lboard').forEach(board => {
+    board.querySelectorAll(':scope > .board-lock').forEach(e => e.remove());
+    if(!c) return;
+    const W = board.offsetWidth, H = board.offsetHeight;
+    if(!W || !H) return;
+    const marks = [];
+    ['jacket', 'jumper', 'top', 'bottom', 'dress'].forEach(slot => {
+      const pieces = heroSlotPieces(slot, c);
+      pieces.forEach(p => {
+        const el = Array.from(board.children).find(e => e.dataset && e.dataset.id === String(p.id));
+        if(!el) return;
+        const img = el.querySelector('img');
+        const b = el.offsetWidth;
+        let vw = b, vh = b;
+        if(img && img.naturalWidth){
+          const k = Math.min(b / img.naturalWidth, b / img.naturalHeight);
+          vw = img.naturalWidth * k; vh = img.naturalHeight * k;
+        } else if(img) return;   // the photo is not here yet; asked again when it is
+        const st = el.style;
+        const cx = parseFloat(st.left) / 100 * W, cy = parseFloat(st.top) / 100 * H;
+        const m = /rotate\((-?[\d.]+)deg\)/.exec(st.transform || '');
+        const r = (m ? parseFloat(m[1]) : 0) * Math.PI / 180;
+        const lx = vw / 2 - 8, ly = vh / 2 - 8;
+        marks.push({
+          p, slot,
+          x: cx + lx * Math.cos(r) - ly * Math.sin(r),
+          y: cy + lx * Math.sin(r) + ly * Math.cos(r),
+          on: pieces.length > 1 ? heroPieceLocked(p) : heroSlotLocked(slot, c)
+        });
+      });
+    });
+    const half = 16, gap = 36;
+    marks.forEach((mk, i) => {
+      mk.x = Math.min(W - half - 4, Math.max(half + 4, mk.x));
+      mk.y = Math.min(H - half - 4, Math.max(half + 4, mk.y));
+      // The heart is in the top right corner.
+      if(mk.x > W - 56 && mk.y < 56) mk.y = 56;
+      // Not on top of another: slide down, or up from the foot.
+      for(let n = 0; n < 8 && marks.slice(0, i).some(o => Math.hypot(o.x - mk.x, o.y - mk.y) < gap); n++){
+        mk.y += mk.y + gap < H - half - 4 ? 12 : -12;
+      }
+    });
+    marks.forEach(mk => {
+      const span = document.createElement('span');
+      span.className = 'hero-badge board-lock' + (mk.on ? ' on' : '');
+      span.setAttribute('aria-hidden', 'true');
+      span.style.cssText = `left:${mk.x}px;top:${mk.y}px;right:auto;bottom:auto;transform:translate(-50%,-50%);`;
+      span.innerHTML = lockGlyph(mk.on);
+      board.appendChild(span);
+    });
+  });
+}
 
 // Straight to that category's pieces, as if you had opened Filters and
 // tapped its chip. Back goes to the list, and See N outfits closes it.
