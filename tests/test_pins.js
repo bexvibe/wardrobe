@@ -12,7 +12,7 @@ const shot = n => path.join(__dirname,'shots',n);
   const p=await ctx.newPage();
   p.on('pageerror',e=>console.log('  PAGEERROR:',e.message));
   p.setDefaultTimeout(8000);
-  await p.route('**/vendor/supabase-js-*.js', r=>r.fulfill({contentType:'application/javascript',body:`window.__SEED_ITEMS=${seed};window.__WITH_TAGS=true;window.__WITH_STARS=true;\n${fake}`}));
+  await p.route('**/vendor/supabase-js-*.js', r=>r.fulfill({contentType:'application/javascript',body:`window.__SEED_ITEMS=${seed};window.__WITH_TAGS=true;window.__WITH_STARS=true;window.__WITH_PINS=true;\n${fake}`}));
   await p.route('**/config.js', r=>r.fulfill({contentType:'application/javascript',body:`window.WARDROBE_CONFIG={supabaseUrl:'https://fake.supabase.co',supabaseAnonKey:'anon',authEmail:'x@y.z'};`}));
   await p.goto('http://localhost:8933/index.html'); await p.waitForTimeout(400);
   if(await p.isVisible('#gate-login')){ await p.fill('#gate-password','correct-horse'); await p.click('#gate-submit'); }
@@ -20,7 +20,7 @@ const shot = n => path.join(__dirname,'shots',n);
   await p.evaluate(()=>localStorage.removeItem('wardrobe.pinnedFilters'));
   await p.click('#nav-outfits-btn'); await p.waitForTimeout(1500);
 
-  check('the bar has an add button', await p.locator('#outfit-tabs .pin-add').count()===1);
+  check('the bar has a Customize button with a plus', await p.locator('#outfit-tabs .pin-add svg').count()===1 && (await p.locator('#outfit-tabs .pin-add').textContent()).trim()==='Customize');
   await p.click('#outfit-tabs .pin-add'); await p.waitForTimeout(500);
   const head = await p.evaluate(()=>({t:document.getElementById('filter-sheet-title').textContent, clear:getComputedStyle(document.getElementById('filter-sheet-clear')).visibility, save:!!document.getElementById('filter-sheet-save'), see:!!document.getElementById('filter-sheet-see')}));
   check('the sheet says Pin your top filters', head.t==='Pin your top filters', head.t);
@@ -70,6 +70,12 @@ const shot = n => path.join(__dirname,'shots',n);
   await p.click('#outfit-tabs .bar-chips .tab:not(.quick-faves):not(.pin-add)'); await p.waitForTimeout(500);
   check('tapping a pinned chip filters by it', await p.evaluate(()=>document.querySelector('#outfit-tabs .bar-chips .tab:not(.quick-faves):not(.pin-add)').classList.contains('active')));
   // Persist
+  await p.reload(); await p.waitForTimeout(600);
+  if(await p.isVisible('#gate-login')){ await p.fill('#gate-password','correct-horse'); await p.click('#gate-submit'); }
+  await p.waitForSelector('#app-root',{state:'visible'}); await p.waitForTimeout(800);
+  await p.click('#nav-outfits-btn'); await p.waitForTimeout(1500);
+  check('and they were written to the database', await p.evaluate(()=>{ const db=JSON.parse(localStorage.getItem('fake-sb-db')||'{}'); return (db.pinned_filters||[]).length===1 && db.pinned_filters[0].pins.length>0; }));
+  await p.evaluate(()=>localStorage.removeItem('wardrobe.pinnedFilters'));
   await p.reload(); await p.waitForTimeout(600);
   if(await p.isVisible('#gate-login')){ await p.fill('#gate-password','correct-horse'); await p.click('#gate-submit'); }
   await p.waitForSelector('#app-root',{state:'visible'}); await p.waitForTimeout(800);

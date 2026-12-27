@@ -48,6 +48,12 @@ if(window.__FILTERS_OPEN_BY_DEFAULT === undefined) window.__FILTERS_OPEN_BY_DEFA
       ...(window.__WITH_LAYOUTS ? {
         outfit_layouts: (window.__SEED_LAYOUTS || []).slice(),
       } : {}),
+      // Filters pinned to the top bar. Opt-in with __WITH_PINS, so everything
+      // else runs as a database where supabase/add-pinned-filters.sql has not
+      // been run.
+      ...(window.__WITH_PINS ? {
+        pinned_filters: (window.__SEED_PINS || []).slice(),
+      } : {}),
       // Inspo saved against an outfit. __NO_INSPO stands in for a database
       // where supabase/add-inspo.sql has not been run.
       ...(window.__NO_INSPO ? {} : {
