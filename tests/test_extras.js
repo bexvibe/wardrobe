@@ -27,7 +27,7 @@ const row=p=>p.evaluate(k=>
 // The kept outfit itself, which taking accessories off must not touch.
 const savedRow=p=>p.evaluate(k=>
   window.__WARDROBE_STATE.saved_outfits.find(r=>r.combo_key===k), KEY);
-const onCard=p=>p.evaluate(()=>document.querySelectorAll('#saved-view .outfit-extras > *').length);
+const onCard=p=>p.evaluate(()=>document.querySelectorAll('#saved-gallery .outfit-extras > *').length);
 // The outfit's page stays up after a change (Save returns to it), so only
 // open it when it is not.
 async function ensureOpen(p){

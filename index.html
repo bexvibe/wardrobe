@@ -6051,7 +6051,7 @@ function renderHero(){
   const c = heroCombo;
   const gt = document.getElementById(titleId);
   if(gt && faves){
-    gt.style.display = savedShownCount > 1 ? 'flex' : 'none';
+    gt.style.display = savedShownCount > 0 ? 'flex' : 'none';
   } else if(gt){
     // With filters on and nothing but the featured outfit left, a bare
     // "More combos" over an empty grid reads as broken, so say why.
@@ -7715,7 +7715,9 @@ function renderSavedOutfits(){
   renderHero();
 
   gallery.classList.toggle('as-list', outfitView === 'list');
-  morphHtml(gallery, shown.filter(rec => rec !== lead)
+  // The featured one is in the list too, as its last card, as it is on All:
+  // still there to open or heart after you have scrolled past it.
+  morphHtml(gallery, shown.filter(rec => rec !== lead).concat([lead])
     .map(rec => outfitEntryHtml(favoriteRecordToCombo(rec), rec.key, true)).join(''), { flip:true });
   renderShuffleFab();
 }
