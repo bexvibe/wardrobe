@@ -63,8 +63,8 @@ const cards = p => p.evaluate(()=>
   check('Filters is in the bar', await q(()=>document.querySelector('#outfit-tabs > #filters-fab')?.textContent.trim().startsWith('Filters')));
   check('the bar scrolls away with the page, not sticky', await q(()=>{
     const bar=document.getElementById('outfit-tabs'); return !bar.classList.contains('stuck-row') && getComputedStyle(bar).position!=='sticky' && getComputedStyle(bar).position!=='fixed';}));
-  const quick = await q(()=>Array.from(document.querySelectorAll('#outfit-tabs .bar-chips .tab')).map(e=>e.textContent.trim()));
-  check('Faves is the one chip after Filters; the quick tags are hidden', quick.length===1 && quick[0]==='Faves', quick.join(', '));
+  const quick = await q(()=>Array.from(document.querySelectorAll('#outfit-tabs .bar-chips .tab:not(.pin-add)')).map(e=>e.textContent.trim()));
+  check('Faves is the one chip after Filters (then the + for pinning); the quick tags are hidden', quick.length===1 && quick[0]==='Faves', quick.join(', '));
   check('quickTags() is empty', await q(()=>quickTags().length===0));
   // Past the hero, Filters docks into the float row and Shuffle tucks.
   await q(()=>{ const sp=document.createElement('div'); sp.id='__sp'; sp.style.height='3000px'; document.getElementById('outfit-gallery').after(sp); });
@@ -107,7 +107,7 @@ const cards = p => p.evaluate(()=>
   check('on Faves the bar has Filters in it', await q(()=>!!document.querySelector('#saved-tabs > #filters-fab.in-head')));
   await p.evaluate(()=>setMode('outfits')); await p.waitForTimeout(500);
   check('flipping Faves and back leaves the bar whole', await q(()=>!!document.querySelector('#outfit-tabs > #filters-fab.in-head') &&
-    document.querySelectorAll('#outfit-tabs .bar-chips .tab').length===1 && !!document.querySelector('#outfit-tabs .view-seg')));
+    document.querySelectorAll('#outfit-tabs .bar-chips .tab:not(.pin-add)').length===1 && !!document.querySelector('#outfit-tabs .view-seg')));
   // Pickers: search at the foot, level with Back, fully rounded.
   await q(()=>{ openItemForm(); });
   await p.waitForTimeout(600);
