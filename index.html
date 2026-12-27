@@ -1661,6 +1661,7 @@
      and the one behind it comes forward with the new outfit. Quick enough to
      tap again straight away. */
   @keyframes hero-deal-out{
+    from{transform:translate(var(--from-x, 0px), 0) rotate(var(--from-r, 0deg));}
     to{transform:translate(calc(var(--deal-dir, 1) * 108%), -3%) rotate(calc(var(--deal-dir, 1) * 10deg));opacity:0;}
   }
   @keyframes hero-deal-in{
@@ -1686,11 +1687,13 @@
      whole card is one way into the popup, locks included. */
   .hero-feature{
     position:relative;display:block;width:100%;margin:4px 0 0;
-    padding:8px;cursor:pointer;touch-action:manipulation;
+    padding:8px;cursor:pointer;touch-action:pan-y;
     box-shadow:0 14px 34px rgba(0,0,0,0.20), 0 3px 8px rgba(0,0,0,0.08);
     transition:transform 0.12s ease;
   }
   .hero-feature:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+  /* A drag across the card is a swipe, not a text selection. */
+  .hero-feature,.hero-pop-body > .outfit-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
   /* Big, and the same height whatever is dealt: the pieces grow to fill it
      rather than the card shrinking to hug them. Laid out as the popup is —
      jacket and jumper, then the top, then the bottom. */
@@ -6509,11 +6512,12 @@ function undoHeroShuffle(){
 // one side, alternating, while the real card takes the new outfit and comes
 // forward from behind it. Returns what to call once the new outfit is drawn.
 let heroDealDir = 1;
+let heroSwipe = null;   // set by a swipe: which way it went and how far the card had travelled
 function heroDealStart(){
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const spots = [[document.getElementById(appMode === 'saved' ? 'saved-hero' : 'outfit-hero'), '.hero-feature']];
   if(heroPopOpen) spots.push([document.getElementById('hero-pop-body'), '.outfit-card']);
-  heroDealDir = -heroDealDir;
+  heroDealDir = heroSwipe ? heroSwipe.dir : -heroDealDir;
   const live = [];
   spots.forEach(([host, sel]) => {
     const card = host && host.querySelector(':scope > ' + sel + ':not(.hero-leaving)');
@@ -6523,7 +6527,8 @@ function heroDealStart(){
     ['onclick', 'onkeydown', 'tabindex', 'role', 'aria-label', 'aria-haspopup'].forEach(a => ghost.removeAttribute(a));
     ghost.setAttribute('aria-hidden', 'true');
     ghost.querySelectorAll('button').forEach(b => { b.tabIndex = -1; b.removeAttribute('onclick'); });
-    ghost.style.cssText = `position:absolute;z-index:3;left:${card.offsetLeft}px;top:${card.offsetTop}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px;margin:0;--deal-dir:${heroDealDir};`;
+    ghost.style.cssText = `position:absolute;z-index:3;left:${card.offsetLeft}px;top:${card.offsetTop}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px;margin:0;--deal-dir:${heroDealDir};` +
+      (heroSwipe && card === heroSwipe.card ? `--from-x:${heroSwipe.dx}px;--from-r:${heroSwipe.dx / 14}deg;` : '');
     ghost.addEventListener('animationend', e => { if(e.target === ghost) ghost.remove(); });
     live.push([host, sel, ghost]);
   });
@@ -6541,6 +6546,72 @@ function heroDealStart(){
     card.addEventListener('animationend', function done(e){ if(e.target !== card) return; card.classList.remove('dealing-in'); card.removeEventListener('animationend', done); });
   });
 }
+
+// ---- Swiping the deck ---------------------------------------
+// The card goes the way the animation does: drag it sideways and it follows
+// the finger, let go far enough (or fast enough) and it is dealt away that
+// way and the next one comes forward. Let go short of that and it settles
+// back. Vertical movement is left to the page, so scrolling is untouched.
+const HERO_SWIPE_FAR = 70;      // px
+const HERO_SWIPE_FAST = 0.5;    // px per ms
+let heroDrag = null;
+let heroDragEndedAt = 0;
+function heroCardAt(el){
+  if(!el || !el.closest) return null;
+  return el.closest('#outfit-hero > .hero-feature, #saved-hero > .hero-feature, #hero-pop-body > .outfit-card');
+}
+function heroDragSettle(card, animate){
+  card.style.transition = animate ? 'transform .18s ease-out' : '';
+  card.style.transform = '';
+  card.style.transformOrigin = '';
+  if(animate) setTimeout(() => { card.style.transition = ''; }, 200);
+}
+document.addEventListener('pointerdown', e => {
+  if(e.pointerType === 'mouse' && e.button !== 0) return;
+  const card = heroCardAt(e.target);
+  if(!card || card.classList.contains('hero-leaving') || card.classList.contains('dealing-in')) return;
+  heroDrag = { card, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, t: e.timeStamp, trail: [{ t: e.timeStamp, x: e.clientX }] };
+}, true);
+document.addEventListener('pointermove', e => {
+  if(!heroDrag || e.pointerId !== heroDrag.id) return;
+  const dx = e.clientX - heroDrag.x, dy = e.clientY - heroDrag.y;
+  if(!heroDrag.on){
+    if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    // Mostly sideways is ours; mostly up or down is the page's.
+    if(Math.abs(dy) >= Math.abs(dx)){ heroDrag = null; return; }
+    heroDrag.on = true;
+    heroDrag.card.style.transition = 'none';
+    heroDrag.card.style.transformOrigin = '50% 92%';
+    try{ heroDrag.card.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  heroDrag.dx = dx;
+  heroDrag.trail.push({ t: e.timeStamp, x: e.clientX });
+  while(heroDrag.trail.length > 2 && e.timeStamp - heroDrag.trail[0].t > 100) heroDrag.trail.shift();
+  heroDrag.card.style.transform = `translateX(${dx}px) rotate(${dx / 14}deg)`;
+}, true);
+function heroDragEnd(e, cancelled){
+  if(!heroDrag || e.pointerId !== heroDrag.id) return;
+  const d = heroDrag;
+  heroDrag = null;
+  if(!d.on) return;
+  heroDragEndedAt = Date.now();   // the lift is not a tap
+  const a = d.trail[0], z = d.trail[d.trail.length - 1];
+  const speed = !cancelled && z.t > a.t && e.timeStamp - z.t <= 100 ? (z.x - a.x) / (z.t - a.t) : 0;
+  const far = Math.abs(d.dx) >= HERO_SWIPE_FAR;
+  const fast = Math.abs(speed) >= HERO_SWIPE_FAST && Math.abs(d.dx) > 20 && Math.sign(speed) === Math.sign(d.dx);
+  if(cancelled || !(far || fast)){ heroDragSettle(d.card, true); return; }
+  heroSwipe = { dir: d.dx > 0 ? 1 : -1, dx: d.dx, card: d.card };
+  d.card.style.transition = ''; d.card.style.transform = ''; d.card.style.transformOrigin = '';
+  shuffleHero();
+  heroSwipe = null;
+}
+document.addEventListener('pointerup', e => heroDragEnd(e, false), true);
+document.addEventListener('pointercancel', e => heroDragEnd(e, true), true);
+// A swipe ends in a lift over the card, which must not open the popup or
+// press a lock.
+document.addEventListener('click', e => {
+  if(Date.now() - heroDragEndedAt < 350 && heroCardAt(e.target)){ e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 function shuffleHero(){
   const c = appMode === 'saved' ? nextSavedHero() : nextHeroCombo();
