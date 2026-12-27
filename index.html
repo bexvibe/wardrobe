@@ -1690,7 +1690,6 @@
     box-shadow:0 14px 34px rgba(0,0,0,0.20), 0 3px 8px rgba(0,0,0,0.08);
     transition:transform 0.12s ease;
   }
-  .hero-feature:active{transform:scale(0.99);}
   .hero-feature:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
   /* Big, and the same height whatever is dealt: the pieces grow to fill it
      rather than the card shrinking to hug them. Laid out as the popup is —
@@ -2262,6 +2261,25 @@
     display:flex;align-items:center;justify-content:center;
     font-size:12px;
   }
+
+  /* Pinning: the same sheet, with a pin where a tick or a switch would be. It
+     is outlined until it is on, then filled. */
+  .pin-ic{width:18px;height:18px;display:block;flex:none;}
+  .pin-ic path{fill:none;}
+  .pin-ic.on path{fill:currentColor;}
+  .pin-mark{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--ink-soft);}
+  .pin-mark.on{color:var(--ink);}
+  .pin-corner{
+    position:absolute;top:6px;right:6px;z-index:2;
+    width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:var(--surface);color:var(--ink-soft);box-shadow:var(--shadow-btn);
+  }
+  .pin-corner .pin-ic{width:16px;height:16px;}
+  .pin-corner.on{background:var(--ink);color:#fff;}
+  .outfit-bar .tab.pin-add{flex:none;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;}
+  .outfit-bar .tab.pin-add svg{width:18px;height:18px;display:block;}
+  .outfit-bar .tab .pin-lead{display:inline-flex;align-items:center;}
+  .outfit-bar .tab .chip-thumb{width:24px;height:24px;padding:2px;border-radius:6px;margin-left:-6px;margin-right:6px;}
 
   /* Outfit gallery */
   .outfit-gallery{
@@ -3912,19 +3930,116 @@ async function toggleStar(id){
   if(starFilter){ filterResultsStale = true; renderFilterControls(); }
 }
 
+// ---- Pinned filters: the ones that sit in the top bar next to Faves ----------
+// Each is a [kind, key] pair, the same kinds the Filters sheet has. They are
+// kept on this device. Picking them uses the Filters sheet itself, changed in
+// the few ways that make a tap pin instead of filter.
+const PIN_KEY = 'wardrobe.pinnedFilters';
+const PIN_SVG = on => `<svg class="pin-ic ${on ? 'on' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5"/></svg>`;
+function loadPinned(){
+  try{
+    const v = JSON.parse(localStorage.getItem(PIN_KEY) || '[]');
+    return Array.isArray(v) ? v.filter(e => Array.isArray(e) && e.length === 2) : [];
+  }catch(e){ return []; }
+}
+let pinned = loadPinned();
+let pinMode = false;     // the Filters sheet is picking pins, not filters
+let pinDraft = [];       // what Save will keep
+const pinHas = (list, kind, key) => list.some(e => e[0] === kind && String(e[1]) === String(key));
+
+// What a pin shows as, or null when what it pointed at has gone.
+function pinInfo(kind, key){
+  if(kind === 'star') return starsAvailable ? { label: 'Starred', lead: STAR_SVG(true, 16) } : null;
+  if(kind === 'capsule'){ const c = capsules.find(x => x.id === key); return c ? { label: c.name } : null; }
+  if(kind === 'tag') return allTags().includes(key) ? { label: key } : null;
+  if(kind === 'fave'){ const c = FAVE_CHIPS.find(x => x.v === String(key)); return c ? { label: c.label, lead: faveChipHeart(c.level) } : null; }
+  if(kind === 'piece'){ const it = itemById(String(key).split('\u0000')[1]); return it ? { label: it.name, photo: it.photo || '' } : null; }
+  if(kind === 'slot') return filterTabs().includes(key) ? { label: noneLabel(key) } : null;
+  return null;
+}
+function pinIsOn(kind, key){
+  if(kind === 'star') return !!starFilter;
+  if(kind === 'capsule') return capsuleFilter.includes(key);
+  if(kind === 'tag') return outfitTags.includes(key);
+  if(kind === 'fave') return faveFilter[appMode === 'saved' ? 'saved' : 'outfits'].includes(Number(key));
+  if(kind === 'piece'){ const [tab, id] = String(key).split('\u0000'); const f = outfitFilters[tab]; return !!f && f.type === 'items' && f.ids.includes(id); }
+  if(kind === 'slot') return !!outfitFilters[key] && outfitFilters[key].type === 'none';
+  return false;
+}
+// A tap on a pinned chip in the bar: filter by it, or stop.
+function pinApply(kind, key){
+  if(kind === 'star') return toggleStarFilter();
+  if(kind === 'capsule') return toggleCapsuleFilter(key);
+  if(kind === 'tag') return setOutfitTag(key);
+  if(kind === 'fave') return setFaveFilter(key);
+  if(pinIsOn(kind, key)) return removeActiveFilter(kind, key);
+  if(kind === 'piece'){
+    const [tab, id] = String(key).split('\u0000');
+    const f = outfitFilters[tab];
+    outfitFilters[tab] = { type: 'items', ids: (f.type === 'items' ? f.ids : []).concat(id) };
+  } else outfitFilters[key] = { type: 'none', ids: [] };
+  renderFilterControls();
+  renderFiltersFab();
+  filterResultsStale = true;
+  if(!filterSheetOpen()) applyFilterResults();
+}
+function pinnedChipsHtml(){
+  return pinned.map(([kind, key]) => {
+    const info = pinInfo(kind, key);
+    if(!info) return '';
+    const on = pinIsOn(kind, key);
+    return `<button class="tab ${on ? 'active' : ''}" type="button" aria-pressed="${on}"
+      onclick='pinApply(${jsArg(kind)}, ${jsArg(key)})'>${info.photo ? `<img class="chip-thumb" src="${esc(info.photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : ''}${info.lead ? `<span class="pin-lead">${info.lead}</span>` : ''}<span>${esc(info.label)}</span></button>`;
+  }).join('');
+}
+
+function openPinSheet(){
+  if(!filterSheetHasContent()) return;
+  pinMode = true;
+  pinDraft = pinned.map(e => e.slice());
+  openFilterSheet();
+}
+function pinToggle(kind, key){
+  const i = pinDraft.findIndex(e => e[0] === kind && String(e[1]) === String(key));
+  if(i >= 0) pinDraft.splice(i, 1); else pinDraft.push([kind, key]);
+  if(filterPage) renderPickerGallery(filterPage); else renderFilterControlsBody();
+}
+function savePins(){
+  pinned = pinDraft.filter(e => pinInfo(e[0], e[1]));
+  try{ localStorage.setItem(PIN_KEY, JSON.stringify(pinned)); }catch(e){}
+  closeFilterSheet();
+  renderOutfitBar();
+}
+const pinMark = on => `<span class="pin-mark ${on ? 'on' : ''}" aria-hidden="true">${PIN_SVG(on)}</span>`;
+// What is pinned inside one section, as words for its row.
+function pinSectionValue(section){
+  const mine = pinDraft.filter(e => section === 'pieces' ? (e[0] === 'piece' || e[0] === 'slot')
+    : section === 'capsules' ? e[0] === 'capsule' : section === 'tags' ? e[0] === 'tag' : e[0] === 'fave');
+  return summariseList(mine.map(e => (pinInfo(e[0], e[1]) || {}).label).filter(Boolean));
+}
+function pinTabValue(tab){
+  return summariseList(pinDraft.filter(e => (e[0] === 'slot' && e[1] === tab) || (e[0] === 'piece' && String(e[1]).split('\u0000')[0] === tab))
+    .map(e => (pinInfo(e[0], e[1]) || {}).label).filter(Boolean));
+}
+
 const pickMark = on => `<span class="capsule-pick-mark">${on ? '✓' : ''}</span>`;
 const rowChevron = '<span class="capsule-pick-mark go" aria-hidden="true">›</span>';
 
 function filterRowHtml(section){
   // Starred is on or off, so it applies right here instead of opening a page.
+  if(section === 'stars' && pinMode){
+    const on = pinHas(pinDraft, 'star', 'on');
+    return `<button type="button" class="capsule-pick" data-filter-row="stars" aria-pressed="${on}"
+      onclick="pinToggle('star','on')"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(on, 16)}</span></span>${pinMark(on)}</button>`;
+  }
   if(section === 'stars'){
     return `<button type="button" class="capsule-pick" data-filter-row="stars" aria-pressed="${starFilter}"
       onclick="toggleStarFilter()"><span class="capsule-pick-label">Starred<span class="capsule-pick-trail">${STAR_SVG(starFilter, 16)}</span></span><span class="row-switch ${starFilter ? 'on' : ''}" aria-hidden="true"></span></button>`;
   }
-  const value = filterSectionValue(section);
+  const value = pinMode ? pinSectionValue(section) : filterSectionValue(section);
   return `<button type="button" class="capsule-pick" data-filter-row="${section}" onclick="openFilterSection('${section}')">
     <span>${FILTER_SECTION_TITLES[section]}</span>
-    <span class="capsule-pick-value ${value === 'Any' ? '' : 'on'}">${esc(value)}</span>${rowChevron}
+    <span class="capsule-pick-value ${value === 'Any' ? '' : 'on'}">${value === 'Any' && pinMode ? '' : esc(value)}</span>${rowChevron}
   </button>`;
 }
 
@@ -3934,11 +4049,13 @@ function filterControlsHtml(ns){
   if(capsulesAvailable && capsules.length) sections.push('capsules');
   if(tagsAvailable && tagsByUse().length) sections.push('tags');
   sections.push('faves');
-  const chips = activeFilterChips();
+  const chips = pinMode
+    ? pinDraft.map(([kind, key]) => { const i = pinInfo(kind, key); return i ? [kind, key, i.label, i.photo || ''] : null; }).filter(Boolean)
+    : activeFilterChips();
   return `
     ${chips.length ? `<div class="filter-active" role="group" aria-label="Filters on">${chips.map(([kind, key, label, photo]) =>
-      `<button type="button" class="filter-chip active ${photo ? 'has-thumb' : ''}" aria-label="Remove ${esc(label)}"
-         onclick='removeActiveFilter(${jsArg(kind)}, ${jsArg(key)})'>${photo ? `<img class="chip-thumb" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : ''}<span class="chip-label">${esc(label)}</span><span class="chip-x" aria-hidden="true">✕</span></button>`).join('')}</div>` : ''}
+      `<button type="button" class="filter-chip active ${photo ? 'has-thumb' : ''}" aria-label="${pinMode ? 'Unpin' : 'Remove'} ${esc(label)}"
+         onclick='${pinMode ? 'pinToggle' : 'removeActiveFilter'}(${jsArg(kind)}, ${jsArg(key)})'>${photo ? `<img class="chip-thumb" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : ''}<span class="chip-label">${esc(label)}</span><span class="chip-x" aria-hidden="true">✕</span></button>`).join('')}</div>` : ''}
     <div class="capsule-picks filter-rows" id="${ns}-rows">${sections.map(filterRowHtml).join('')}</div>`;
 }
 
@@ -3950,19 +4067,25 @@ function filterSectionHtml(section){
   let rows = '';
   if(section === 'pieces'){
     rows = filterTabs().map(t => {
-      const on = outfitFilters[t].type !== 'any';
+      const on = pinMode ? pinTabValue(t) !== 'Any' : outfitFilters[t].type !== 'any';
+      const shown = pinMode ? pinTabValue(t) : slotSummary(t);
       return `<button type="button" class="capsule-pick" data-filter-cat="${esc(t)}" onclick='openFilterPage(${jsArg(t)})'>
-        <span>${esc(t)}</span><span class="capsule-pick-value ${on ? 'on' : ''}">${on ? esc(slotSummary(t)) : 'Any'}</span>${rowChevron}
+        <span>${esc(t)}</span><span class="capsule-pick-value ${on ? 'on' : ''}">${on ? esc(shown) : (pinMode ? '' : 'Any')}</span>${rowChevron}
       </button>`;
     }).join('');
   } else if(section === 'capsules'){
     rows = capsules.filter(c => keep(c.name)).map(c => {
-      const on = capsuleFilter.includes(c.id);
+      const on = pinMode ? pinHas(pinDraft, 'capsule', c.id) : capsuleFilter.includes(c.id);
       return `<button type="button" class="capsule-pick ${on ? 'picked' : ''}" aria-pressed="${on}" data-key="${esc(c.id)}"
-        onclick='toggleCapsuleFilter(${jsArg(c.id)})'><span>${esc(c.name)}</span>${pickMark(on)}</button>`;
+        onclick='${pinMode ? 'pinToggle("capsule", ' + jsArg(c.id) + ')' : 'toggleCapsuleFilter(' + jsArg(c.id) + ')'}'><span>${esc(c.name)}</span>${pinMode ? pinMark(on) : pickMark(on)}</button>`;
     }).join('');
   } else if(section === 'tags'){
     rows = tagsByUse().slice().sort((a, b) => a.localeCompare(b)).filter(keep).map(t => {
+      if(pinMode){
+        const pon = pinHas(pinDraft, 'tag', t);
+        return `<div class="pick-edit-wrap"><button type="button" class="capsule-pick ${pon ? 'picked' : ''}" aria-pressed="${pon}" data-key="${esc(t)}" data-tag="${esc(t)}"
+          onclick='pinToggle("tag", ${jsArg(t)})'><span>${esc(t)}</span>${pinMark(pon)}</button></div>`;
+      }
       const on = outfitTags.includes(t);
       return `<div class="pick-edit-wrap"><button type="button" class="capsule-pick ${on ? 'picked' : ''}" aria-pressed="${on}" data-key="${esc(t)}" data-tag="${esc(t)}"
         onclick='setOutfitTag(${jsArg(t)})'><span>${esc(t)}</span>${pickMark(on)}</button>${editPencil('openTagEditor(' + jsArg(t) + ')', 'Edit ' + t)}</div>`;
@@ -3970,9 +4093,9 @@ function filterSectionHtml(section){
   } else {
     const mode = appMode === 'saved' ? 'saved' : 'outfits';
     rows = FAVE_CHIPS.map(c => {
-      const on = faveFilter[mode].includes(Number(c.v));
+      const on = pinMode ? pinHas(pinDraft, 'fave', c.v) : faveFilter[mode].includes(Number(c.v));
       return `<button type="button" class="capsule-pick ${on ? 'picked' : ''}" aria-pressed="${on}" data-key="${c.v}"
-        onclick="setFaveFilter('${c.v}')"><span class="capsule-pick-label">${c.level !== undefined ? `<span class="capsule-pick-lead">${faveChipHeart(c.level)}</span>` : ''}${c.label}</span>${pickMark(on)}</button>`;
+        onclick="${pinMode ? `pinToggle('fave','${c.v}')` : `setFaveFilter('${c.v}')`}"><span class="capsule-pick-label">${c.level !== undefined ? `<span class="capsule-pick-lead">${faveChipHeart(c.level)}</span>` : ''}${c.label}</span>${pinMode ? pinMark(on) : pickMark(on)}</button>`;
     }).join('');
   }
   if(!rows) return `<p class="picker-empty">${q ? `Nothing called “${esc(filterQuery.trim())}”` : 'Nothing here yet'}</p>`;
@@ -4114,6 +4237,9 @@ function closeFilterSheet(){
   filterSection = null;
   filterQuery = '';
   filterFromHero = false;
+  // Put away without Save, a pin draft is let go.
+  pinMode = false;
+  pinDraft = [];
   renderFiltersFab();
   // After the pill, so there is somewhere for focus to land.
   syncSheetReach();
@@ -4240,13 +4366,15 @@ function renderFilterHead(){
     clear.setAttribute('aria-label', 'Clear ' + FILTER_SECTION_TITLES[filterSection].toLowerCase());
     clear.style.visibility = filterSectionValue(filterSection) === 'Any' ? 'hidden' : 'visible';
   } else {
-    title.textContent = 'Filters';
+    title.textContent = pinMode ? 'Pin your top filters' : 'Filters';
     clear.textContent = 'Clear all';
     clear.removeAttribute('aria-label');
     // The head always stays, for its title; Clear all is only out of sight.
     clear.style.visibility = activeFilterCount() > 0 ? 'visible' : 'hidden';
   }
   clear.style.display = 'inline-flex';
+  // Pinning has nothing to clear: a pin is taken off by tapping it again.
+  if(pinMode) clear.style.visibility = 'hidden';
 }
 
 // What the filters leave. The Outfits page counts the combinations the
@@ -4293,7 +4421,11 @@ function renderFilterFooter(){
              onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"></div>`;
     return;
   }
-  el.dataset.kind = deeper ? 'back-see' : 'see';
+  el.dataset.kind = (pinMode ? 'pin-' : '') + (deeper ? 'back-see' : 'see');
+  if(pinMode){
+    el.innerHTML = `${back}<div class="sheet-footer-actions"><button class="btn" id="filter-sheet-save" type="button" onclick="savePins()"><span>Save</span></button></div>`;
+    return;
+  }
   el.innerHTML = `${back}<div class="sheet-footer-actions"><button class="btn" id="filter-sheet-see" type="button" onclick="closeFilterSheet()"><span>${label}</span></button></div>`;
   if(lastFilterCount !== null && lastFilterCount !== n && filterSheetOpen()){
     const num = document.getElementById('filter-sheet-count');
@@ -4965,20 +5097,27 @@ function renderPickerGallery(slotKey){
   // First tile: outfits with nothing from this category. Not while you are
   // looking for a particular piece.
   const showNone = !q;
-  const noneSelected = f.type === 'none';
-  const noneTile = `<div class="tile picker-tile picker-none ${noneSelected ? 'picker-selected' : ''}" role="button" aria-pressed="${noneSelected}" onclick="toggleSlotNone('${slotKey}')">
+  const isSel = id => pinMode ? pinHas(pinDraft, 'piece', slotKey + '\u0000' + id) : (f.type === 'items' && f.ids.includes(id));
+  const noneSelected = pinMode ? pinHas(pinDraft, 'slot', slotKey) : f.type === 'none';
+  const mark = on => pinMode ? `<span class="pin-corner ${on ? 'on' : ''}" aria-hidden="true">${PIN_SVG(on)}</span>` : (on ? '<span class="picker-check">✓</span>' : '');
+  const noneTile = `<div class="tile picker-tile picker-none ${noneSelected ? 'picker-selected' : ''}" role="button" aria-pressed="${noneSelected}" onclick='${pinMode ? 'pinToggle("slot", ' + jsArg(slotKey) + ')' : 'toggleSlotNone(' + jsArg(slotKey) + ')'}'>
       <span class="no-photo">${esc(noneLabel(slotKey))}</span>
-      ${noneSelected ? `<span class="picker-check">✓</span>` : ''}
+      ${mark(noneSelected)}
     </div>`;
 
   const gallery = document.getElementById('picker-gallery');
   // Same page, same pieces: only the ticks change. Rebuilding the tiles
   // reloaded every photo and the whole grid flickered on each tap.
-  const ids = (showNone ? 'n:' : '-:') + items.map(i => i.id).join('|');
+  const ids = (pinMode ? 'p' : '') + (showNone ? 'n:' : '-:') + items.map(i => i.id).join('|');
   const lead = showNone ? 1 : 0;
   if(gallery.dataset.slot === slotKey && gallery.dataset.ids === ids && gallery.children.length === items.length + lead){
     const setTile = (el, selected) => {
       el.classList.toggle('picker-selected', selected);
+      if(pinMode){
+        const corner = el.querySelector('.pin-corner');
+        if(corner){ corner.classList.toggle('on', selected); corner.innerHTML = PIN_SVG(selected); }
+        return;
+      }
       const tick = el.querySelector('.picker-check');
       if(selected && !tick) el.insertAdjacentHTML('beforeend', '<span class="picker-check">✓</span>');
       else if(!selected && tick) tick.remove();
@@ -4988,16 +5127,16 @@ function renderPickerGallery(slotKey){
       none.setAttribute('aria-pressed', noneSelected);
       setTile(none, noneSelected);
     }
-    items.forEach((i, n) => setTile(gallery.children[n + lead], f.type === 'items' && f.ids.includes(i.id)));
+    items.forEach((i, n) => setTile(gallery.children[n + lead], isSel(i.id)));
     return;
   }
   gallery.dataset.slot = slotKey;
   gallery.dataset.ids = ids;
   gallery.innerHTML = (showNone ? noneTile : '') + items.map(i => {
-    const selected = f.type === 'items' && f.ids.includes(i.id);
-    return `<div class="tile picker-tile ${selected ? 'picker-selected' : ''}" onclick="toggleSlotItem('${slotKey}','${i.id}')">
+    const selected = isSel(i.id);
+    return `<div class="tile picker-tile ${selected ? 'picker-selected' : ''}" onclick='${pinMode ? 'pinToggle("piece", ' + jsArg(slotKey + '\u0000' + i.id) + ')' : 'toggleSlotItem(' + jsArg(slotKey) + ',' + jsArg(i.id) + ')'}'>
       ${i.photo ? `<img src="${esc(i.photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : `<span class="no-photo">${esc(i.name)}</span>`}
-      ${selected ? `<span class="picker-check">✓</span>` : ''}
+      ${mark(selected)}
     </div>`;
   }).join('');
 }
@@ -9635,6 +9774,7 @@ function outfitBarEl(){
   return document.getElementById(appMode === 'saved' ? 'saved-tabs' : 'outfit-tabs');
 }
 
+const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function renderOutfitBar(){
   const bar = outfitBarEl();
   if(!bar) return;
@@ -9648,6 +9788,8 @@ function renderOutfitBar(){
   const faves = appMode === 'saved';
   const chips = `<button class="tab quick-faves ${faves ? 'active' : ''}" type="button" aria-pressed="${faves}"
         onclick="setMode(appMode === 'saved' ? 'outfits' : 'saved')">${faveChipHeart(2)}<span>Faves</span></button>`
+    + pinnedChipsHtml()
+    + (filterSheetHasContent() ? `<button class="tab pin-add" type="button" aria-label="Pin your top filters" title="Pin your top filters" onclick="openPinSheet()">${PLUS_SVG}</button>` : '')
     + quickTags().map(t => `<button class="tab ${outfitTags.includes(t) ? 'active' : ''}" type="button"
         aria-pressed="${outfitTags.includes(t)}" onclick='setOutfitTag(${JSON.stringify(t)})'>${esc(t)}</button>`).join('');
   morphHtml(bar.querySelector('.bar-seg'), segHtml);
