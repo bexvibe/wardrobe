@@ -1756,7 +1756,15 @@
   .hero-pop-wrap.open .hero-pop{transform:none;}
   /* Under the finger while it is pulled down: no easing, it goes where the finger goes. */
   .hero-pop-wrap.dragging .hero-pop{transition:none;}
-  .hero-pop-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 12px;}
+  .hero-pop-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 34px;position:relative;}
+  /* The popup is the same deck, seen close: two more cards peek out under it. */
+  .hero-pop-body::before,.hero-pop-body::after{
+    content:"";position:absolute;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;pointer-events:none;top:60%;
+  }
+  .hero-pop-body::before{left:34px;right:34px;bottom:12px;opacity:.75;}
+  .hero-pop-body::after{left:24px;right:24px;bottom:22px;opacity:.95;}
+  .hero-pop-body > .outfit-card{position:relative;z-index:1;}
   .hero-pop .sheet-footer{flex:none;}
   .hero-pop .sheet-footer{position:static;padding-top:0;}
   .sheet-footer.pagebar .btn.hero-shuffle{background:var(--brand);color:#fff;gap:8px;}
@@ -1828,6 +1836,9 @@
   .hero-lock::after{content:"";position:absolute;inset:-6px;}
   .hero-lock svg{width:17px;height:17px;display:block;}
   .hero-slot.locked .hero-lock{background:var(--ink);color:#fff;}
+  /* A shirt over a tee has a lock each, at the corner of its own photo. */
+  .hero-lock.on{background:var(--ink);color:#fff;}
+  .hero-slot.pair .hero-lock.pl,.hero-slot.pair .hero-badge.pl{right:calc(50% + 6px);}
 
   /* Filters, up by New fave. The same button that floats on Faves, moved
      into the header on All and given its icon, so the page's two controls
@@ -6418,6 +6429,7 @@ function heroSlotTab(slot, c){
 }
 function heroSlotLocked(slot, c){
   const pieces = heroSlotPieces(slot, c);
+  if(pieces.length > 1) return pieces.every(heroPieceLocked);
   if(!pieces.length) return OPTIONAL_SLOTS.includes(slot) && outfitFilters[tabsForSlot(slot)[0]].type === 'none';
   const f = outfitFilters[tabForItem(pieces[0])];
   if(!f) return false;   // a piece with no photo has no filter row
@@ -6432,6 +6444,7 @@ function heroSlotHtml(slot, c, flat){
   const pieces = heroSlotPieces(slot, c);
   const locked = heroSlotLocked(slot, c);
   const noun = slot;
+  const pair = pieces.length > 1;
   const names = pieces.map(p => p.name).join(' over ');
   // The outer layer first, as the grid's cards put it.
   const shown = pieces.length > 1 ? pieces.slice().reverse() : pieces;
@@ -6440,15 +6453,45 @@ function heroSlotHtml(slot, c, flat){
         ? `<img class="${shelfForItem(p) === 'Shorts' ? 'is-shorts' : ''}" src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">`
         : `<span class="hero-name">${esc(p.name)}</span>`).join('')
     : `<span class="hero-none">No ${noun}</span>`;
-  return `<div class="hero-slot ${slot} ${pieces.length ? '' : 'empty'} ${pieces.length > 1 ? 'pair' : ''} ${locked ? 'locked' : ''}">
-    ${imgs}
-    ${flat ? `<span class="hero-badge ${locked ? 'on' : ''}" aria-hidden="true">${lockGlyph(locked)}</span>` : `<button class="hero-slot-open" type="button" onclick="openHeroSlot('${slot}')"
-            aria-label="Choose ${noun}${names ? ', now ' + esc(names) : ', now none'}"></button>
-    <button class="hero-lock" type="button" aria-pressed="${locked}"
+  // A shirt over a tee is two pieces, so two locks: the outer layer on the
+  // left with its photo, the tee on the right. Each holds only its own piece.
+  const marks = pair
+    ? shown.map((p, i) => {
+        const on = heroPieceLocked(p);
+        const cls = (i === 0 ? 'pl' : 'pr') + (on ? ' on' : '');
+        return flat
+          ? `<span class="hero-badge ${cls}" aria-hidden="true">${lockGlyph(on)}</span>`
+          : `<button class="hero-lock ${cls}" type="button" aria-pressed="${on}"
+              aria-label="${on ? 'Unlock' : 'Lock'} ${esc(p.name)}"
+              onclick="lockHeroPiece('${slot}', '${esc(p.id)}')">${lockGlyph(on)}</button>`;
+      }).join('')
+    : (flat ? `<span class="hero-badge ${locked ? 'on' : ''}" aria-hidden="true">${lockGlyph(locked)}</span>`
+        : `<button class="hero-lock" type="button" aria-pressed="${locked}"
             aria-label="${locked ? 'Unlock' : 'Lock'} ${noun}"
-            onclick="lockHeroSlot('${slot}')">${lockGlyph(locked)}</button>`}
+            onclick="lockHeroSlot('${slot}')">${lockGlyph(locked)}</button>`);
+  return `<div class="hero-slot ${slot} ${pieces.length ? '' : 'empty'} ${pair ? 'pair' : ''} ${locked ? 'locked' : ''}">
+    ${imgs}
+    ${flat ? '' : `<button class="hero-slot-open" type="button" onclick="openHeroSlot('${slot}')"
+            aria-label="Choose ${noun}${names ? ', now ' + esc(names) : ', now none'}"></button>`}
+    ${marks}
   </div>`;
 }
+
+// One piece of a pair held on its own: the same filter as choosing that
+// piece in the sheet, on that piece's own tab.
+// The pieces of a pair share one filter row (Tops), so a lock on each is the
+// ids of whichever of the two are held. Locked only if the row holds nothing
+// but this outfit's own pieces.
+function heroPairIds(){
+  const c = heroCombo;
+  return c ? heroSlotPieces('top', c).map(x => x.id) : [];
+}
+function heroHeldIds(p){
+  const f = outfitFilters[tabForItem(p)];
+  const own = heroPairIds();
+  return f && f.type === 'items' && f.ids.every(id => own.includes(id)) ? f.ids.slice() : [];
+}
+function heroPieceLocked(p){ return heroHeldIds(p).includes(p.id); }
 
 // A padlock sits at the lower right corner of its piece's photo, overlapping
 // it a little, rather than out at the far edge of a space the photo does not
@@ -6456,20 +6499,26 @@ function heroSlotHtml(slot, c, flat){
 // follows whatever piece is dealt. A space of two pieces keeps the default.
 function placeHeroLocks(root){
   (root || document).querySelectorAll('.hero-slot').forEach(slot => {
-    const mark = slot.querySelector('.hero-lock, .hero-badge');
-    if(!mark) return;
+    const marks = slot.querySelectorAll('.hero-lock, .hero-badge');
     const imgs = slot.querySelectorAll(':scope > img');
-    mark.style.right = mark.style.bottom = mark.style.top = '';
-    if(imgs.length !== 1 || slot.classList.contains('pair')) return;
-    const img = imgs[0], sw = slot.offsetWidth, sh = slot.offsetHeight;
-    if(!img.naturalWidth || !sw || !sh) return;
-    const k = Math.min((sw - 12) / img.naturalWidth, (sh - 12) / img.naturalHeight);
-    const vw = img.naturalWidth * k, vh = img.naturalHeight * k;
-    const half = mark.offsetWidth / 2 || 16;
-    // Centred a little inside the photo's corner, never off the space.
-    const right = Math.max(4, (sw - vw) / 2 - half + 8);
-    const bottom = Math.max(4, (sh - vh) / 2 - half + 8);
-    mark.style.right = right + 'px'; mark.style.bottom = bottom + 'px'; mark.style.top = 'auto';
+    marks.forEach(m => { m.style.right = m.style.bottom = m.style.top = ''; });
+    // One mark per photo, or no photo to follow: keep the default places.
+    if(!marks.length || marks.length !== imgs.length) return;
+    const sw = slot.offsetWidth, sh = slot.offsetHeight;
+    imgs.forEach((img, i) => {
+      const mark = marks[i];
+      if(!img.naturalWidth || !sw || !sh) return;
+      const bw = img.offsetWidth, bh = img.offsetHeight;
+      const k = Math.min(bw / img.naturalWidth, bh / img.naturalHeight);
+      const vw = img.naturalWidth * k, vh = img.naturalHeight * k;
+      const half = mark.offsetWidth / 2 || 16;
+      // The photo's visible corner, in the space's own coordinates.
+      const rightEdge = img.offsetLeft + bw - (bw - vw) / 2;
+      const bottomEdge = img.offsetTop + bh - (bh - vh) / 2;
+      const right = Math.max(4, sw - rightEdge - half + 8);
+      const bottom = Math.max(4, sh - bottomEdge - half + 8);
+      mark.style.right = right + 'px'; mark.style.bottom = bottom + 'px'; mark.style.top = 'auto';
+    });
   });
 }
 // Photos arrive after the card is drawn, and the popup has no size until it
@@ -6496,6 +6545,17 @@ function openHeroSlot(slot){
   sheet.scrollTop = 0;
 }
 
+function lockHeroPiece(slot, id){
+  const c = heroCombo;
+  if(!c) return;
+  const p = heroSlotPieces(slot, c).find(x => String(x.id) === String(id));
+  if(!p) return;
+  const tab = tabForItem(p);
+  const held = heroHeldIds(p);
+  const next = held.includes(p.id) ? held.filter(x => x !== p.id) : held.concat([p.id]);
+  outfitFilters[tab] = next.length ? {type:'items', ids:next} : anyFilter();
+  afterHeroLock();
+}
 function lockHeroSlot(slot){
   const c = heroCombo;
   if(!c) return;
@@ -6507,6 +6567,9 @@ function lockHeroSlot(slot){
     if(pieces.length) outfitFilters[tabForItem(pieces[0])] = {type:'items', ids: pieces.map(p => p.id)};
     else outfitFilters[tabs[0]] = {type:'none', ids:[]};
   }
+  afterHeroLock();
+}
+function afterHeroLock(){
   renderFiltersFab();
   // The outfit stays: locking is keeping it, not dealing again. Only the
   // pool behind it is redrawn, so the grid follows.

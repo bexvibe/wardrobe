@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Add any filter to the top bar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--accent-soft:#D5D2CC;--brand:#756694;
+    --btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.07);--sans:'Figtree',system-ui,sans-serif;--disp:'Bricolage Grotesque',var(--sans)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#EFEDE9;color:var(--ink);font:15px/1.45 var(--sans);padding:26px 14px 70px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-family:var(--disp);font-weight:600;font-size:28px;margin:0}
+  .lead{color:#66625C;max-width:64ch;margin:8px 0 0;font-size:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:26px;margin-top:26px}
+  .opt{width:372px;max-width:100%}
+  .opt h2{font-family:var(--disp);font-weight:600;font-size:19px;margin:0 0 2px}
+  .opt > p{margin:0 0 10px;color:#5a564f;font-size:13.5px;min-height:62px}
+
+  .phone{position:relative;height:660px;background:var(--page);border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px #1b1b1d,0 12px 34px rgba(0,0,0,.2)}
+  .top{padding:18px 16px 0}
+  .head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+  .head b{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .newfave{background:var(--ink);color:var(--page);border-radius:999px;padding:0 18px;min-height:42px;display:flex;align-items:center;font-weight:600;font-size:14px;gap:6px}
+
+  /* the bar: layout switch, Filters, Faves, then the pinned filters */
+  .bar{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:4px 16px 6px;margin:0 -16px;scrollbar-width:none}
+  .bar::-webkit-scrollbar{display:none}
+  .seg{flex:none;display:flex;background:var(--accent-soft);border-radius:999px;padding:3px}
+  .seg i{width:38px;height:36px;border-radius:999px;display:grid;place-items:center;color:var(--soft)}
+  .seg i.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .seg svg{width:19px;height:19px}
+  .pill{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 14px var(--sans);display:flex;align-items:center;gap:7px;cursor:pointer}
+  .pill svg{width:17px;height:17px}
+  .pill.on{background:var(--accent-soft);box-shadow:none}
+  .pill .x{width:16px;height:16px;color:var(--soft)}
+  .pill.add{background:transparent;box-shadow:none;border:1.5px dashed #b8b4ac;color:var(--soft);padding:0 14px}
+  .pill.pinned{animation:pop .22s ease-out}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+  .heart{color:#E4607F}
+
+  .ghost{margin:16px 16px 0;height:250px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.7;display:grid;place-items:center;color:#aaa6a0;font-size:12px}
+  .ghost2{margin:14px 16px 0;height:100px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.5}
+  .scrim{position:absolute;inset:0;background:rgba(18,18,18,.22);z-index:5}
+
+  /* a sheet from the bottom */
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--page);border-radius:22px 22px 0 0;padding:8px 16px 18px;box-shadow:0 -10px 34px rgba(0,0,0,.18)}
+  .grip{width:38px;height:4px;border-radius:999px;background:var(--line);margin:4px auto 12px}
+  .sheet h3{font-family:var(--disp);font-size:20px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--soft);font-size:13px;margin:0 0 12px}
+  .lab{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:14px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:500 14px var(--sans)}
+  .tag .n{color:var(--soft);font-size:12px}
+  .tag .pin{width:30px;height:30px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:#a9a59d;cursor:pointer}
+  .tag .pin svg{width:17px;height:17px}
+  .tag.p{background:var(--accent-soft);border-color:transparent}
+  .tag.p .pin{background:var(--ink);color:#fff}
+  .done{width:100%;min-height:50px;border:0;border-radius:999px;background:var(--ink);color:var(--page);font:600 15px var(--sans);margin-top:14px;cursor:pointer}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .nm{flex:1;font-weight:500}
+  .row .ct{color:var(--soft);font-size:13px}
+  .grab{color:#b5b1a9;width:18px;height:18px}
+  .sw{position:relative;width:46px;height:28px;border-radius:999px;background:#c8c4bc;border:0;padding:0;cursor:pointer;transition:background .15s}
+  .sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+  .sw.on{background:var(--ink)}.sw.on:after{transform:translateX(18px)}
+  .sw[disabled]{opacity:.4}
+  .note{font-size:12px;color:var(--soft);margin-top:8px}
+
+  /* C: a small popover under the bar */
+  .pop{position:absolute;left:14px;right:14px;top:174px;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.2)}
+  .pop:before{content:"";position:absolute;top:-7px;right:36px;width:14px;height:14px;background:var(--surface);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+  .pop h4{margin:0 0 2px;font:600 15px var(--sans)}
+  .sug{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);cursor:pointer}
+  .sug b{font-weight:500;color:var(--soft);font-size:12px}
+  .sug svg{width:15px;height:15px}
+  .mine{display:flex;flex-wrap:wrap;gap:8px}
+  .mine .sug{background:var(--accent-soft);border-color:transparent}
+
+  /* D: the choice is one control */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--accent-soft);border-radius:999px;padding:4px;margin:6px 0 4px}
+  .modes button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:600 14px var(--sans);cursor:pointer}
+  .modes button.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .auto-badge{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--brand);margin-left:2px}
+</style><style>
+.ti{width:16px;height:16px;flex:none;display:block}
+.item .ti,.menu .ti{width:20px;height:20px}
+.item .th,.tag .th,.menu .th{width:24px;height:24px;border-radius:7px;flex:none}
+.tag{padding:0 14px}
+.pill .th{width:22px;height:22px;border-radius:6px;flex:none}
+.pill.edit{padding-right:8px}
+.pill .rm{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;margin-left:2px}
+.pill .rm svg{width:11px;height:11px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px;scrollbar-width:none}
+.tabs button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font:500 14px var(--sans);cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--accent-soft);border-color:transparent;font-weight:600}
+.item{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid var(--line)}
+.item .nm{flex:1;font-weight:500}.item small{color:var(--soft)}
+.add{min-height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--surface);box-shadow:var(--btn);font:600 13px var(--sans);cursor:pointer}
+.add.on{background:var(--ink);color:#fff;box-shadow:none}
+.th{display:inline-block}
+.menu{position:absolute;z-index:7;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.22);padding:6px;width:210px}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;background:transparent;border-radius:10px;font:500 14px var(--sans);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--accent-soft)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brand);display:inline-block}
+.namefield{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;font:500 15px var(--sans);margin:8px 0}
+</style>
+<div class="wrap"><h1>Any filter, in the top bar</h1>
+<p class="lead">Not only tags: a piece, a capsule, Starred, or a Faves level can sit in the bar next to Faves. Four ways to put them there. Tap to try, and watch the bar.</p>
+<div class="opts" id="out"></div></div>
+<script>
+const I={
+ grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l4.5-4.2 3.5 3.2 2.5-2.3 5 4"/></svg>',
+ list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
+ sl:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+ heart:'<svg class="ti" viewBox="0 0 24 24" fill="#E4607F"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>',
+ star:'<svg class="ti" viewBox="0 0 24 24" fill="#d9a441" stroke="#d9a441" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></svg>',
+ cap:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="11" rx="3"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+ tag:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ pin:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5"/></svg>'
+};
+const TH=['#c9b8a6','#9fb0c4','#b9c6a8','#d6b4b4'];
+const th=i=>`<span class="th" style="background:${TH[i%4]}"></span>`;
+const CATALOG={
+ Faves:[['f1','Loved','heart'],['f2','Liked','heart'],['f3','Starred','star']],
+ Pieces:[['p1','Olive pants',0],['p2','Linen shirt',1],['p3','Black tee',2],['p4','Denim jacket',3]],
+ Capsules:[['c1','Summer trip','cap'],['c2','Work week','cap']],
+ Tags:[['t1','summer','tag'],['t2','work','tag'],['t3','weekend','tag']]};
+const ALL=[].concat(...Object.values(CATALOG));
+const meta=id=>ALL.find(x=>x[0]===id);
+const glyph=m=>typeof m[2]==='number'?th(m[2]):I[m[2]];
+const chip=(id,ed)=>{const m=meta(id);return `<button class="pill ${ed?'edit':''}" ${ed?`data-rm="${id}"`:''}>${glyph(m)}${m[1]}${ed?`<span class="rm">${I.x}</span>`:''}</button>`};
+const bar=(ids,ed,tail)=>`<div class="bar"><div class="seg"><i class="on">${I.grid}</i><i>${I.list}</i></div><button class="pill">${I.sl}Filters</button><button class="pill">${I.heart}Faves</button>${ids.map(i=>chip(i,ed)).join('')}${tail||''}</div>`;
+const head='<div class="head"><b>Outfits</b><span class="newfave">'+I.plus+' New fave</span></div>';
+const phone=(inner,over)=>`<div class="phone"><div class="top">${head}${inner}</div><div class="ghost">outfits</div><div class="ghost2"></div>${over||''}</div>`;
+const S={A:{ids:['t1','f3'],tab:'Faves'},B:{ids:['t1'],pinned:false},C:{ids:['t1'],named:false,name:'Summer linen'},D:{ids:['t1','c1','p1'],edit:true}};
+const MAX=5;
+function A(){const s=S.A;
+ return phone(bar(s.ids,false,`<button class="pill add" data-act="Aopen">${I.plus}</button>`),
+ `<div class="scrim"></div><div class="sheet"><div class="grip"></div><h3>Add to your bar</h3><p class="sub">Anything you filter by often. ${s.ids.length} of ${MAX}.</p>
+ <div class="tabs">${Object.keys(CATALOG).map(t=>`<button class="${s.tab===t?'on':''}" data-tab="${t}">${t}</button>`).join('')}</div>
+ ${CATALOG[s.tab].map(m=>`<div class="item">${glyph(m)}<span class="nm">${m[1]}</span><button class="add ${s.ids.includes(m[0])?'on':''}" data-t="A:${m[0]}">${s.ids.includes(m[0])?'In bar':'Add'}</button></div>`).join('')}
+ </div>`)}
+function B(){const s=S.B;
+ return phone(bar(s.ids,false)+`<div class="note" style="margin:8px 0 0;padding:0 2px">Active filters<span style="margin-left:8px"></span></div>
+ <div class="bar" style="padding-top:2px"><button class="pill on">${th(1)}Linen shirt</button><button class="pill on">${I.cap}Summer trip</button></div>`,
+ `<div class="menu" style="left:84px;top:300px"><button data-t="B:p2">${I.pin}${S.B.ids.includes('p2')?'Unpin Linen shirt':'Pin Linen shirt to bar'}</button><button data-t="B:c1">${I.pin}${S.B.ids.includes('c1')?'Unpin Summer trip':'Pin Summer trip to bar'}</button><button>Remove filter</button></div>`)}
+function C(){const s=S.C;
+ return phone(bar(s.named?['t1','x']:['t1'],false).replace('x',''),
+ `<div class="scrim"></div><div class="sheet"><div class="grip"></div><h3>Save as a quick filter</h3><p class="sub">Your current filters, kept as one chip in the bar.</p>
+ <div class="chips" style="margin-bottom:6px"><span class="tag">${th(1)}Linen shirt</span><span class="tag">${I.cap}Summer trip</span><span class="tag">${I.tag}summer</span><span class="tag">${I.heart}Loved</span></div>
+ <input class="namefield" value="${s.name}" readonly><button class="done" data-t="C:save">${s.named?'Saved to bar':'Add to bar'}</button></div>`)}
+function D(){const s=S.D;
+ return phone(bar(s.ids,s.edit,`<button class="pill add" data-t="D:edit">${s.edit?'Done':'Edit'}</button>`)+`<p class="note" style="margin:8px 2px 0">${s.edit?'Tap \u2715 to remove. Hold and drag to reorder.':'Hold any chip in the bar to edit.'}</p>`,
+ `<div class="sheet"><div class="grip"></div><h3>Pin from anywhere</h3><p class="sub">The same Add to bar action turns up wherever you can pick something.</p>
+ <div class="item">${th(0)}<span class="nm">Olive pants<br><small>Piece page</small></span><button class="add" data-t="D:p1">Pin</button></div>
+ <div class="item">${I.cap}<span class="nm">Summer trip<br><small>Capsule page</small></span><button class="add" data-t="D:c1">Pin</button></div>
+ <div class="item">${I.star}<span class="nm">Starred<br><small>Faves filter</small></span><button class="add" data-t="D:f3">Pin</button></div></div>`)}
+const OPTS=[['A','A \u00b7 Add chooser','The + opens a sheet with tabs for every kind of filter: Faves levels, Pieces, Capsules and Tags. One tap adds each. The one place to browse everything.',A],
+['B','B \u00b7 Pin from an active filter','Hold a chip in your active filters and choose "Pin to bar". Good for the filter you just used and liked. No separate screen.',B],
+['C','C \u00b7 Save the combo','Several filters at once (a shirt, a capsule, a tag) saved as one named chip. For the combination you keep rebuilding.',C],
+['D','D \u00b7 Edit the bar, pin anywhere','An Edit button on the bar adds \u2715 and reorder. Pieces, capsules and starred each get a Pin action on their own page too.',D]];
+const paint=()=>{document.getElementById('out').innerHTML=OPTS.map(([k,t,n,f])=>`<div class="opt" id="o${k}"><h2>${t}</h2><p>${n}</p>${f()}</div>`).join('')};
+const tog=(arr,id)=>{const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else if(arr.length<MAX)arr.push(id)};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-tab],[data-rm]');if(!t)return;
+ if(t.dataset.tab)S.A.tab=t.dataset.tab;
+ else if(t.dataset.rm)S.D.ids.splice(S.D.ids.indexOf(t.dataset.rm),1);
+ else{const [k,v]=t.dataset.t.split(':');
+  if(k==='A')tog(S.A.ids,v);if(k==='B')tog(S.B.ids,v);if(k==='C')S.C.named=true;
+  if(k==='D'){if(v==='edit')S.D.edit=!S.D.edit;else tog(S.D.ids,v)}}
+ paint()});
+paint();
+</script>
