@@ -2695,7 +2695,7 @@
            put the keyboard away and leave the bar and the results where they are. -->
       <input type="text" id="filter-search" placeholder="Search name, brand, colour"
              enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
-             oninput="render()"
+             oninput="render()" onfocus="searchFocused()"
              onkeydown="if(event.key==='Escape') closeSearch(); else if(event.key==='Enter') this.blur();">
       <button class="search-clear" id="search-clear" type="button" onclick="clearSearch()"
               aria-label="Clear search" title="Clear search" style="display:none;">
@@ -11395,6 +11395,18 @@ function watchKeyboard(on){
     const bar = document.getElementById('search-overlay');
     if(bar) bar.classList.remove('keyboard-up');
   }
+}
+
+// Tapping the field again after the keyboard was put away (Search on the
+// keyboard, or its own down key) brings the keyboard back with search still
+// open, so nothing else calls watchKeyboard. Listen again, and measure a few
+// times, because the keyboard takes a moment to slide up and phones report
+// its height late.
+function searchFocused(){
+  watchKeyboard(true);
+  [60, 180, 360, 700].forEach(ms => setTimeout(() => {
+    if(document.activeElement && document.activeElement.id === 'filter-search') syncKeyboard();
+  }, ms));
 }
 
 function openSearch(){
