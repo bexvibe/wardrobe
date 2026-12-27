@@ -1654,8 +1654,9 @@
     background:var(--surface);border:1px solid var(--line);border-radius:10px;
     pointer-events:none;
   }
-  .hero::before{left:20px;right:20px;top:24px;opacity:.75;}
-  .hero::after{left:10px;right:10px;top:16px;bottom:10px;opacity:.95;}
+  /* Not squared up: a pile that was dealt, each card a little off. */
+  .hero::before{left:14px;right:26px;top:24px;opacity:.75;transform:rotate(-2.4deg);transform-origin:20% 100%;}
+  .hero::after{left:22px;right:8px;top:16px;bottom:10px;opacity:.95;transform:rotate(1.7deg);transform-origin:80% 100%;}
   .hero > .hero-feature{position:relative;z-index:1;}
   /* Shuffling deals from the deck: the top card is flicked away to one side
      and the one behind it comes forward with the new outfit. Quick enough to
@@ -1764,8 +1765,8 @@
     content:"";position:absolute;background:var(--surface);border:1px solid var(--line);
     border-radius:10px;pointer-events:none;top:60%;
   }
-  .hero-pop-body::before{left:34px;right:34px;bottom:12px;opacity:.75;}
-  .hero-pop-body::after{left:24px;right:24px;bottom:22px;opacity:.95;}
+  .hero-pop-body::before{left:28px;right:42px;bottom:12px;opacity:.75;transform:rotate(-2.4deg);transform-origin:20% 100%;}
+  .hero-pop-body::after{left:38px;right:24px;bottom:22px;opacity:.95;transform:rotate(1.7deg);transform-origin:80% 100%;}
   .hero-pop-body > .outfit-card{position:relative;z-index:1;}
   .hero-pop .sheet-footer{flex:none;}
   .hero-pop .sheet-footer{position:static;padding-top:0;}
@@ -9864,6 +9865,7 @@ function outfitBarEl(){
   return document.getElementById(appMode === 'saved' ? 'saved-tabs' : 'outfit-tabs');
 }
 
+const EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
 const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function renderOutfitBar(){
   const bar = outfitBarEl();
@@ -9879,7 +9881,7 @@ function renderOutfitBar(){
   const chips = `<button class="tab quick-faves ${faves ? 'active' : ''}" type="button" aria-pressed="${faves}"
         onclick="setMode(appMode === 'saved' ? 'outfits' : 'saved')">${faveChipHeart(2)}<span>Faves</span></button>`
     + pinnedChipsHtml()
-    + (filterSheetHasContent() ? `<button class="tab pin-add" type="button" aria-label="Pin your top filters" title="Pin your top filters" onclick="openPinSheet()">${PLUS_SVG}<span>Customize</span></button>` : '')
+    + (filterSheetHasContent() ? `<button class="tab pin-add" type="button" aria-label="Pin your top filters" title="Pin your top filters" onclick="openPinSheet()">${EDIT_SVG}<span>Customize</span></button>` : '')
     + quickTags().map(t => `<button class="tab ${outfitTags.includes(t) ? 'active' : ''}" type="button"
         aria-pressed="${outfitTags.includes(t)}" onclick='setOutfitTag(${JSON.stringify(t)})'>${esc(t)}</button>`).join('');
   morphHtml(bar.querySelector('.bar-seg'), segHtml);
