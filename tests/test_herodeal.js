@@ -22,13 +22,13 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   // ---- the deal ----
   const before = await p.evaluate(()=>heroCombo && comboKey(heroCombo));
   await p.click('#shuffle-fab');
-  await p.waitForTimeout(120);
+  await p.waitForTimeout(70);
   const mid = await p.evaluate(()=>{ const g=document.querySelector('#outfit-hero > .hero-leaving'); const c=document.querySelector('#outfit-hero > .hero-feature:not(.hero-leaving)');
     return { ghost: !!g, ghostMoved: g ? g.getBoundingClientRect().left > c.getBoundingClientRect().left + 10 || g.getBoundingClientRect().left < c.getBoundingClientRect().left - 10 : false, dealing: c.classList.contains('dealing-in'), key: comboKey(heroCombo) }; });
   check('shuffling flicks the old card away', mid.ghost && mid.ghostMoved, JSON.stringify(mid));
   check('while the real card takes the new outfit and comes forward', mid.dealing && mid.key !== before);
   await p.screenshot({path:shot('deal-mid.png')});
-  await p.waitForTimeout(550);
+  await p.waitForTimeout(400);
   check('and it is all cleaned up afterwards', await p.evaluate(()=>!document.querySelector('.hero-leaving') && !document.querySelector('.dealing-in')));
   // quick taps do not pile up
   await p.click('#shuffle-fab'); await p.waitForTimeout(60); await p.click('#shuffle-fab'); await p.waitForTimeout(60); await p.click('#shuffle-fab'); await p.waitForTimeout(80);
@@ -58,7 +58,7 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   check('each sits within reach of its photo\'s corner, not out at the far edge', lk.every(l=>Math.abs(l.dx)<=26 && Math.abs(l.dy)<=26));
   check('and stays inside its space', lk.every(l=>l.inside));
   await p.screenshot({path:shot('deal-locks.png')});
-  await p.click('#hero-pop-shuffle'); await p.waitForTimeout(120);
+  await p.click('#hero-pop-shuffle'); await p.waitForTimeout(70);
   check('the popup deals too', await p.evaluate(()=>!!document.querySelector('#hero-pop-body > .hero-leaving')));
   await p.waitForTimeout(700);
   check('and puts the locks by the new photos', await p.evaluate(()=>[...document.querySelectorAll('#hero-pop .hero-slot .hero-lock')].every(m=>m.style.bottom!=='' || m.closest('.hero-slot').querySelectorAll(':scope > img').length!==1)));
