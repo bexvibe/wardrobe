@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Want to wear and worn counts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--page:#E3E0DB;--surface:#F7F5F1;--line:#D2CFC9;--ink:#121212;--soft:#6E6E6E;--accent-soft:#D5D2CC;--brand:#756694;
+    --btn:0 1px 2px rgba(18,18,18,.07),0 2px 7px rgba(18,18,18,.07);--sans:'Figtree',system-ui,sans-serif;--disp:'Bricolage Grotesque',var(--sans)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#EFEDE9;color:var(--ink);font:15px/1.45 var(--sans);padding:26px 14px 70px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-family:var(--disp);font-weight:600;font-size:28px;margin:0}
+  .lead{color:#66625C;max-width:64ch;margin:8px 0 0;font-size:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:26px;margin-top:26px}
+  .opt{width:372px;max-width:100%}
+  .opt h2{font-family:var(--disp);font-weight:600;font-size:19px;margin:0 0 2px}
+  .opt > p{margin:0 0 10px;color:#5a564f;font-size:13.5px;min-height:62px}
+
+  .phone{position:relative;height:660px;background:var(--page);border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px #1b1b1d,0 12px 34px rgba(0,0,0,.2)}
+  .top{padding:18px 16px 0}
+  .head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+  .head b{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .newfave{background:var(--ink);color:var(--page);border-radius:999px;padding:0 18px;min-height:42px;display:flex;align-items:center;font-weight:600;font-size:14px;gap:6px}
+
+  /* the bar: layout switch, Filters, Faves, then the pinned filters */
+  .bar{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:4px 16px 6px;margin:0 -16px;scrollbar-width:none}
+  .bar::-webkit-scrollbar{display:none}
+  .seg{flex:none;display:flex;background:var(--accent-soft);border-radius:999px;padding:3px}
+  .seg i{width:38px;height:36px;border-radius:999px;display:grid;place-items:center;color:var(--soft)}
+  .seg i.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .seg svg{width:19px;height:19px}
+  .pill{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--btn);font:600 14px var(--sans);display:flex;align-items:center;gap:7px;cursor:pointer}
+  .pill svg{width:17px;height:17px}
+  .pill.on{background:var(--accent-soft);box-shadow:none}
+  .pill .x{width:16px;height:16px;color:var(--soft)}
+  .pill.add{background:transparent;box-shadow:none;border:1.5px dashed #b8b4ac;color:var(--soft);padding:0 14px}
+  .pill.pinned{animation:pop .22s ease-out}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+  .heart{color:#E4607F}
+
+  .ghost{margin:16px 16px 0;height:250px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.7;display:grid;place-items:center;color:#aaa6a0;font-size:12px}
+  .ghost2{margin:14px 16px 0;height:100px;border-radius:12px;background:var(--surface);border:1px solid var(--line);opacity:.5}
+  .scrim{position:absolute;inset:0;background:rgba(18,18,18,.22);z-index:5}
+
+  /* a sheet from the bottom */
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--page);border-radius:22px 22px 0 0;padding:8px 16px 18px;box-shadow:0 -10px 34px rgba(0,0,0,.18)}
+  .grip{width:38px;height:4px;border-radius:999px;background:var(--line);margin:4px auto 12px}
+  .sheet h3{font-family:var(--disp);font-size:20px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--soft);font-size:13px;margin:0 0 12px}
+  .lab{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:14px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:500 14px var(--sans)}
+  .tag .n{color:var(--soft);font-size:12px}
+  .tag .pin{width:30px;height:30px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:#a9a59d;cursor:pointer}
+  .tag .pin svg{width:17px;height:17px}
+  .tag.p{background:var(--accent-soft);border-color:transparent}
+  .tag.p .pin{background:var(--ink);color:#fff}
+  .done{width:100%;min-height:50px;border:0;border-radius:999px;background:var(--ink);color:var(--page);font:600 15px var(--sans);margin-top:14px;cursor:pointer}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .nm{flex:1;font-weight:500}
+  .row .ct{color:var(--soft);font-size:13px}
+  .grab{color:#b5b1a9;width:18px;height:18px}
+  .sw{position:relative;width:46px;height:28px;border-radius:999px;background:#c8c4bc;border:0;padding:0;cursor:pointer;transition:background .15s}
+  .sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+  .sw.on{background:var(--ink)}.sw.on:after{transform:translateX(18px)}
+  .sw[disabled]{opacity:.4}
+  .note{font-size:12px;color:var(--soft);margin-top:8px}
+
+  /* C: a small popover under the bar */
+  .pop{position:absolute;left:14px;right:14px;top:174px;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.2)}
+  .pop:before{content:"";position:absolute;top:-7px;right:36px;width:14px;height:14px;background:var(--surface);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+  .pop h4{margin:0 0 2px;font:600 15px var(--sans)}
+  .sug{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);cursor:pointer}
+  .sug b{font-weight:500;color:var(--soft);font-size:12px}
+  .sug svg{width:15px;height:15px}
+  .mine{display:flex;flex-wrap:wrap;gap:8px}
+  .mine .sug{background:var(--accent-soft);border-color:transparent}
+
+  /* D: the choice is one control */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--accent-soft);border-radius:999px;padding:4px;margin:6px 0 4px}
+  .modes button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:600 14px var(--sans);cursor:pointer}
+  .modes button.on{background:var(--surface);color:var(--ink);box-shadow:var(--btn)}
+  .auto-badge{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--brand);margin-left:2px}
+</style><style>
+.oc{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.oc .pic{aspect-ratio:3/4;display:grid;place-items:center;gap:6px;padding:14px;align-content:center}
+.pc{width:64px;height:54px;border-radius:8px;opacity:.9}
+.pcs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:150px}
+.oc .meta{padding:8px 10px 10px;font-size:12px;color:var(--soft);display:flex;gap:6px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.badge{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+.b{display:flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:rgba(247,245,241,.94);box-shadow:var(--btn);font:600 11.5px var(--sans)}
+.b svg{width:13px;height:13px}
+.b.w{color:var(--brand)}
+.heartb{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:rgba(247,245,241,.94);display:grid;place-items:center;color:#E4607F;box-shadow:var(--btn)}
+.pagehead{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0}
+.pagehead b{font-family:var(--disp);font-size:22px}
+.stage{margin:12px 16px 0;height:300px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.acts{display:flex;gap:10px;padding:14px 16px 0}
+.act{flex:1;min-height:56px;border:0;border-radius:16px;background:var(--surface);box-shadow:var(--btn);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 14px var(--sans);cursor:pointer;color:var(--ink)}
+.act small{font:500 11.5px var(--sans);color:var(--soft)}
+.act.on{background:var(--accent-soft);box-shadow:none;outline:1.5px solid var(--ink);outline-offset:-1.5px}
+.act svg{width:18px;height:18px}
+.bottombar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(transparent,var(--page) 30%);display:flex;gap:10px}
+.bb{flex:1;min-height:50px;border-radius:999px;border:0;font:600 15px var(--sans);cursor:pointer;background:var(--surface);box-shadow:var(--btn);color:var(--ink)}
+.bb.p{background:var(--ink);color:var(--page);box-shadow:none;flex:1.4}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 4px}
+.stepper button{width:46px;height:46px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--btn);font:600 22px var(--sans);cursor:pointer}
+.stepper b{font:700 40px var(--disp);min-width:56px;text-align:center}
+.hist{margin-top:8px}
+.hist div{display:flex;justify-content:space-between;padding:10px 2px;border-top:1px solid var(--line);font-size:14px}
+.hist span{color:var(--soft)}
+.dates{display:flex;gap:8px;margin:8px 0}
+.dates button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font:500 14px var(--sans);cursor:pointer}
+.dates button.on{background:var(--accent-soft);border-color:transparent}
+</style>
+<div class="wrap"><h1>Want to wear, and worn counts</h1>
+<p class="lead">Two simple markers on an outfit: a want list for what you intend to wear, and a count of how often you have. Four pieces of the idea. They work together. Tap to try.</p>
+<div class="opts" id="out"></div></div>
+<script>
+const ic={bm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg>',bmf:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg>',ck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',heart:'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>',sl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'};
+const COL=['#c9b8a6','#9fb0c4','#b9c6a8','#d6b4b4','#c4bad6','#d9cfa3'];
+const O=[{n:'Linen & sand',w:5,want:true,fav:true},{n:'Work blues',w:2,want:false,fav:false},{n:'Date night',w:0,want:true,fav:true},{n:'Weekend denim',w:9,want:false,fav:false}];
+const pic=(i)=>`<div class="pic"><div class="pcs">${[0,1,2,3].map(k=>`<div class="pc" style="background:${COL[(i+k)%6]}"></div>`).join('')}</div></div>`;
+const when=['Today','Yesterday','Last Tue','12 Mar','2 Mar'];
+const phone=(inner,over)=>`<div class="phone">${inner}${over||''}</div>`;
+const S={A:{want:true,worn:3},B:{o:O.map(x=>({...x}))},C:{n:3,date:0},D:{f:'want'}};
+function A(){const s=S.A;return phone(`<div class="pagehead"><b>Linen &amp; sand</b></div><div class="stage">${pic(0)}</div>
+<div class="acts"><button class="act ${s.want?'on':''}" data-a="want">${s.want?ic.bmf:ic.bm}Want to wear</button>
+<button class="act" data-a="wore">${ic.ck}Wore it<small>Worn ${s.worn}\u00d7${s.worn?' \u00b7 last yesterday':' \u00b7 not yet'}</small></button></div>
+<div class="bottombar"><button class="bb">Back</button><button class="bb">Edit</button><button class="bb p">Save</button></div>`)}
+function B(){return phone(`<div style="padding:18px 16px 10px"><b style="font:700 28px var(--disp)">Outfits</b></div><div class="grid2">${S.B.o.map((o,i)=>`<div class="oc">${pic(i)}<span class="heartb">${ic.heart}</span>
+<div class="badge">${o.want?`<span class="b w">${ic.bmf}Want</span>`:''}${o.w?`<span class="b">${ic.ck}${o.w}\u00d7</span>`:`<span class="b" style="color:var(--soft)">Not worn</span>`}</div></div>`).join('')}</div>
+<p class="note" style="padding:12px 16px">Counts sit in the lower corner, mirrored from the heart. Quiet until something is set.</p>`)}
+function C(){const s=S.C;return phone(`<div class="stage" style="margin-top:20px;opacity:.5">${pic(0)}</div>`,`<div class="scrim"></div><div class="sheet"><div class="grip"></div>
+<h3>Wore this</h3><p class="sub">Linen &amp; sand \u00b7 adds to your worn count</p>
+<div class="dates">${['Today','Yesterday','Pick date'].map((d,i)=>`<button class="${s.date===i?'on':''}" data-d="${i}">${d}</button>`).join('')}</div>
+<div class="stepper"><button data-n="-1">\u2212</button><b>${s.n}\u00d7</b><button data-n="1">+</button></div>
+<p class="note" style="text-align:center;margin-top:0">Total worn</p>
+<div class="hist"><div>Yesterday<span>Remove</span></div><div>Last Tue<span>Remove</span></div><div>12 Mar<span>Remove</span></div></div>
+<button class="done">Save</button></div>`)}
+function D(){const f=S.D.f;const rows=O.filter(o=>f==='want'?o.want:f==='never'?!o.w:o.w>=5);
+return phone(`<div style="padding:18px 16px 10px"><b style="font:700 28px var(--disp)">Outfits</b></div>
+<div class="bar" style="padding:4px 16px 6px"><button class="pill">${ic.sl}Filters</button><button class="pill"><span style="color:#E4607F">${ic.heart}</span>Faves</button>
+<button class="pill ${f==='want'?'on':''}" data-f="want">${ic.bm}Want to wear</button><button class="pill ${f==='never'?'on':''}" data-f="never">Never worn</button><button class="pill ${f==='most'?'on':''}" data-f="most">Worn most</button></div>
+<div class="grid2" style="margin-top:10px">${rows.map(o=>`<div class="oc">${pic(O.indexOf(o))}<div class="meta"><b style="color:var(--ink)">${o.n}</b><span>${o.w?o.w+'\u00d7 worn':'not worn yet'}</span></div></div>`).join('')}</div>
+<p class="note" style="padding:12px 16px">Also lives in the Filters sheet under a new "Wear" group, and a Sort option: most / least worn.</p>`)}
+const OPTS=[['A','A \u00b7 Two buttons on the outfit page','Want to wear is a toggle (a bookmark). Wore it adds one to the count, with the total and last worn right under it. Sits above the bottom bar.',A],
+['B','B \u00b7 Counts on the grid cards','Small pills on the card corner: a bookmark if it is on your want list, and a worn count. Reads at a glance, no taps needed.',B],
+['C','C \u00b7 A log sheet for worn','Wore it opens a small sheet: today, yesterday or a date, with a stepper for the total and a history you can remove entries from. For when you forget to log.',C],
+['D','D \u00b7 Find them again','Quick chips for Want to wear and Never worn, plus Worn most. Turns the counts into outfit ideas: what to wear next.',D]];
+const paint=()=>{document.getElementById('out').innerHTML=OPTS.map(([k,t,n,f])=>`<div class="opt" id="o${k}"><h2>${t}</h2><p>${n}</p>${f()}</div>`).join('')};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-d],[data-n],[data-f]');if(!t)return;
+if(t.dataset.a==='want')S.A.want=!S.A.want;if(t.dataset.a==='wore')S.A.worn++;
+if(t.dataset.d)S.C.date=+t.dataset.d;if(t.dataset.n)S.C.n=Math.max(0,S.C.n+ +t.dataset.n);if(t.dataset.f)S.D.f=t.dataset.f;paint()});
+paint();
+</script>
