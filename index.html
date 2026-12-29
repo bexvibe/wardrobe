@@ -1654,14 +1654,18 @@
     background:var(--surface);border:1px solid var(--line);border-radius:10px;
     pointer-events:none;
   }
-  /* Not squared up: a pile that was dealt, each card a little off. */
-  /* Each is the size of the top card and turned about its middle, so the
-     whole card is angled: corners show at the top and sides as well as the
-     bottom, the way a real pile looks. */
-  .hero::before,.hero::after{left:0;right:0;top:4px;bottom:20px;}
-  .hero::before{opacity:.8;transform:translate(-5px,7px) rotate(-2.3deg);}
-  .hero::after{opacity:.95;transform:translate(6px,11px) rotate(1.9deg);}
+  /* A straight stack: each card behind is a little narrower and sits a
+     little lower, so its edge shows under the one in front. */
+  .hero::before{left:20px;right:20px;top:24px;opacity:.75;}
+  .hero::after{left:10px;right:10px;top:16px;bottom:10px;opacity:.95;}
   .hero > .hero-feature{position:relative;z-index:1;}
+  /* The page card carries no padlocks; this, above it, says where they are. */
+  .hero-tip{
+    display:flex;align-items:center;justify-content:flex-start;gap:6px;
+    margin:0 2px 2px;padding:4px 0;border:0;background:none;cursor:pointer;
+    font-family:'Figtree',sans-serif;font-size:12.5px;font-weight:500;color:var(--ink-soft);
+  }
+  .hero-tip svg{width:14px;height:14px;flex:none;display:block;}
   /* Shuffling deals from the deck: the top card is flicked away to one side
      and the one behind it comes forward with the new outfit. Quick enough to
      tap again straight away. */
@@ -1670,14 +1674,15 @@
     to{transform:translate(calc(var(--deal-dir, 1) * 108%), -3%) rotate(calc(var(--deal-dir, 1) * 10deg));opacity:0;}
   }
   @keyframes hero-deal-in{
-    from{transform:translateY(16px) scale(.955);}
+    /* From where the next card in the stack sits: a touch narrower and lower. */
+    from{transform:translateY(10px) scale(.945);}
     to{transform:none;}
   }
   .hero-leaving{
     animation:hero-deal-out 190ms cubic-bezier(.4,0,.8,.45) forwards;
     transform-origin:50% 92%;pointer-events:none;
   }
-  .dealing-in{animation:hero-deal-in 240ms cubic-bezier(.2,.9,.25,1) both;}
+  .dealing-in{animation:hero-deal-in 240ms cubic-bezier(.2,.9,.25,1) both;transform-origin:50% 100%;}
   @media (prefers-reduced-motion: reduce){ .hero-leaving,.dealing-in{animation:none;} }
   /* A name for each half of the page: the one outfit, then the rest. */
   .hero-title,.gallery-title{
@@ -1724,7 +1729,6 @@
   .hero-badge svg{width:17px;height:17px;display:block;}
   .hero-slot .hero-badge{right:12px;bottom:12px;}
   .hero-badge.on{background:var(--ink);color:#fff;}
-  .hero-badge.board-lock{z-index:60;}
   /* The rule between the two halves of the page. */
   .gallery-title{
     display:flex;align-items:center;gap:12px;margin-top:6px;
@@ -1768,11 +1772,10 @@
   /* The popup is the same deck, seen close: two more cards peek out under it. */
   .hero-pop-body::before,.hero-pop-body::after{
     content:"";position:absolute;background:var(--surface);border:1px solid var(--line);
-    border-radius:10px;pointer-events:none;
+    border-radius:10px;pointer-events:none;top:60%;
   }
-  .hero-pop-body::before,.hero-pop-body::after{left:14px;right:14px;top:14px;bottom:34px;}
-  .hero-pop-body::before{opacity:.8;transform:translate(-4px,7px) rotate(-2.3deg);}
-  .hero-pop-body::after{opacity:.95;transform:translate(5px,11px) rotate(1.9deg);}
+  .hero-pop-body::before{left:34px;right:34px;bottom:12px;opacity:.75;}
+  .hero-pop-body::after{left:24px;right:24px;bottom:22px;opacity:.95;}
   .hero-pop-body > .outfit-card{position:relative;z-index:1;}
   .hero-pop .sheet-footer{flex:none;}
   .hero-pop .sheet-footer{position:static;padding-top:0;}
@@ -2618,6 +2621,7 @@
 
     <!-- One outfit, picked afresh each time you arrive: something to react to
          before you start narrowing anything down. -->
+    <button type="button" class="hero-tip" id="outfit-hero-tip" onclick="openHeroPopup()" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tap to lock pieces</button>
     <div class="hero" id="outfit-hero"></div>
 
     <h2 class="gallery-title" id="gallery-title" style="display:none;">More combos</h2>
@@ -2650,6 +2654,7 @@
     <div class="tabs outfit-bar" id="saved-tabs"><span class="bar-seg"></span><span class="bar-chips"></span></div>
 
     <!-- The same featured outfit as on All, dealt from the faves only. -->
+    <button type="button" class="hero-tip" id="saved-hero-tip" onclick="openHeroPopup()" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tap to lock pieces</button>
     <div class="hero" id="saved-hero"></div>
     <h2 class="gallery-title" id="saved-gallery-title" style="display:none;">More faves</h2>
     <div class="outfit-gallery" id="saved-gallery"></div>
@@ -6238,6 +6243,8 @@ function renderHero(){
   const host = document.getElementById(faves ? 'saved-hero' : 'outfit-hero');
   if(!host) return;
   const titleId = faves ? 'saved-gallery-title' : 'gallery-title';
+  const tip = document.getElementById(faves ? 'saved-hero-tip' : 'outfit-hero-tip');
+  if(tip) tip.style.display = heroCombo ? 'flex' : 'none';
   if(!heroCombo){
     host.innerHTML = ''; host.style.display = 'none';
     const g = document.getElementById(titleId); if(g) g.style.display = 'none';
@@ -6288,7 +6295,7 @@ function renderHero(){
       ${heroDressingHtml(c, 'extras')}
     </div>`);
   renderShuffleFab();
-  requestAnimationFrame(() => { placeHeroLocks(); placeBoardLocks(); });
+  requestAnimationFrame(() => placeHeroLocks());
 }
 
 // On Faves the featured outfit is a kept one, and a kept outfit can wear
@@ -6711,9 +6718,7 @@ function heroSlotHtml(slot, c, flat){
     ? shown.map((p, i) => {
         const on = heroPieceLocked(p);
         const cls = (i === 0 ? 'pl' : 'pr') + (on ? ' on' : '');
-        return flat
-          ? `<span class="hero-badge ${cls}" aria-hidden="true">${lockGlyph(on)}</span>`
-          : `<button class="hero-lock ${cls}" type="button" aria-pressed="${on}"
+        return `<button class="hero-lock ${cls}" type="button" aria-pressed="${on}"
               aria-label="${on ? 'Unlock' : 'Lock'} ${esc(p.name)}"
               onclick="lockHeroPiece('${slot}', '${esc(p.id)}')">${lockGlyph(on)}</button>`;
       }).join('')
@@ -6725,7 +6730,7 @@ function heroSlotHtml(slot, c, flat){
     ${imgs}
     ${flat ? '' : `<button class="hero-slot-open" type="button" onclick="openHeroSlot('${slot}')"
             aria-label="Choose ${noun}${names ? ', now ' + esc(names) : ', now none'}"></button>`}
-    ${marks}
+    ${flat ? '' : marks}
   </div>`;
 }
 
@@ -6778,69 +6783,8 @@ function placeHeroLocks(root){
 document.addEventListener('load', e => {
   const t = e.target;
   if(t && t.matches && t.matches('.hero-slot > img')) placeHeroLocks(t.closest('.hero-spaces'));
-  if(t && t.matches && t.matches('.hero-board .lpc img')) placeBoardLocks(t.closest('.hero-board').parentElement);
 }, true);
-window.addEventListener('resize', () => { placeHeroLocks(); placeBoardLocks(); });
-
-// An outfit arranged by hand has no spaces to hang a padlock on, so each
-// piece gets one at its own lower right corner, wherever it was put: worked
-// out from where the piece is, how big, how turned, and the shape of its
-// photo. They show state only, like the spaces on the card; the popup is
-// where they are pressed. Kept off the heart, off the edges and off each other.
-function placeBoardLocks(root){
-  const c = heroCombo;
-  (root || document).querySelectorAll('.hero-board .lboard').forEach(board => {
-    board.querySelectorAll(':scope > .board-lock').forEach(e => e.remove());
-    if(!c) return;
-    const W = board.offsetWidth, H = board.offsetHeight;
-    if(!W || !H) return;
-    const marks = [];
-    ['jacket', 'jumper', 'top', 'bottom', 'dress'].forEach(slot => {
-      const pieces = heroSlotPieces(slot, c);
-      pieces.forEach(p => {
-        const el = Array.from(board.children).find(e => e.dataset && e.dataset.id === String(p.id));
-        if(!el) return;
-        const img = el.querySelector('img');
-        const b = el.offsetWidth;
-        let vw = b, vh = b;
-        if(img && img.naturalWidth){
-          const k = Math.min(b / img.naturalWidth, b / img.naturalHeight);
-          vw = img.naturalWidth * k; vh = img.naturalHeight * k;
-        } else if(img) return;   // the photo is not here yet; asked again when it is
-        const st = el.style;
-        const cx = parseFloat(st.left) / 100 * W, cy = parseFloat(st.top) / 100 * H;
-        const m = /rotate\((-?[\d.]+)deg\)/.exec(st.transform || '');
-        const r = (m ? parseFloat(m[1]) : 0) * Math.PI / 180;
-        const lx = vw / 2 - 8, ly = vh / 2 - 8;
-        marks.push({
-          p, slot,
-          x: cx + lx * Math.cos(r) - ly * Math.sin(r),
-          y: cy + lx * Math.sin(r) + ly * Math.cos(r),
-          on: pieces.length > 1 ? heroPieceLocked(p) : heroSlotLocked(slot, c)
-        });
-      });
-    });
-    const half = 16, gap = 36;
-    marks.forEach((mk, i) => {
-      mk.x = Math.min(W - half - 4, Math.max(half + 4, mk.x));
-      mk.y = Math.min(H - half - 4, Math.max(half + 4, mk.y));
-      // The heart is in the top right corner.
-      if(mk.x > W - 56 && mk.y < 56) mk.y = 56;
-      // Not on top of another: slide down, or up from the foot.
-      for(let n = 0; n < 8 && marks.slice(0, i).some(o => Math.hypot(o.x - mk.x, o.y - mk.y) < gap); n++){
-        mk.y += mk.y + gap < H - half - 4 ? 12 : -12;
-      }
-    });
-    marks.forEach(mk => {
-      const span = document.createElement('span');
-      span.className = 'hero-badge board-lock' + (mk.on ? ' on' : '');
-      span.setAttribute('aria-hidden', 'true');
-      span.style.cssText = `left:${mk.x}px;top:${mk.y}px;right:auto;bottom:auto;transform:translate(-50%,-50%);`;
-      span.innerHTML = lockGlyph(mk.on);
-      board.appendChild(span);
-    });
-  });
-}
+window.addEventListener('resize', () => placeHeroLocks());
 
 // Straight to that category's pieces, as if you had opened Filters and
 // tapped its chip. Back goes to the list, and See N outfits closes it.
