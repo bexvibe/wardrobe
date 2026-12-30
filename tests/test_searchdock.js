@@ -29,7 +29,9 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   check('and spans the width', bar.left === 0 && Math.round(bar.right) === 390);
   check('the navigation stands down', !(await vis('#bottom-bar')));
   check('the page head stays', (await vis('#wardrobe-head')) && (await vis('#search-btn')));
-  check('the search button shows it is on', await p.evaluate(()=>document.getElementById('search-btn').classList.contains('active')));
+  check('the search button looks as it always does', await p.evaluate(()=>!document.getElementById('search-btn').classList.contains('active')));
+  check('the page itself cannot scroll', await p.evaluate(()=>{ window.scrollTo(0,500); return window.scrollY===0
+    && getComputedStyle(document.getElementById('app-root')).position==='fixed'; }));
   const back = await box('#search-back'), field = await box('#filter-search');
   check('Back is first, on the left', back.right <= field.left && back.left < 40);
   check('the field is focused', await p.evaluate(()=>document.activeElement.id==='filter-search'));
@@ -61,6 +63,22 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   check('Search puts the keyboard away', await p.evaluate(()=>document.activeElement.id!=='filter-search'));
   check('and leaves the bar and results', (await vis('#search-overlay')) && (await p.inputValue('#filter-search'))==='zzzz-nothing');
 
+  // Scrolled into the results, the keyboard coming and going moves nothing.
+  await p.fill('#filter-search',''); await p.waitForTimeout(300);
+  const at = () => p.evaluate(()=>({y:document.getElementById('app-root').scrollTop,
+    top:document.querySelector('#gallery .tile:nth-child(9)').getBoundingClientRect().top}));
+  await p.evaluate(()=>{ document.getElementById('app-root').scrollTop=300; });
+  const still = await at();
+  check('the results scroll in their own box', still.y === 300, `${still.y}`);
+  await p.evaluate(()=>{ document.getElementById('filter-search').focus(); __vv.height = innerHeight - 300; __vv._l.resize.forEach(f=>f()); });
+  const withKb = await at();
+  check('opening the keyboard leaves them where they were', withKb.y === still.y && Math.abs(withKb.top - still.top) < 1);
+  await p.evaluate(()=>{ document.getElementById('filter-search').blur(); __vv.height = innerHeight; __vv._l.resize.forEach(f=>f()); });
+  const ahead = await p.evaluate(()=>{ focusSearchField(); return document.getElementById('search-overlay').getBoundingClientRect().bottom; });
+  check('the bar is in place above the keyboard before the field takes focus', Math.abs(ahead - (vh-300)) < 1, `${ahead}`);
+  await p.evaluate(()=>{ __vv._l.resize.forEach(f=>f()); document.getElementById('filter-search').blur(); });
+  await p.fill('#filter-search','zzzz-nothing'); await p.waitForTimeout(200);
+
   // A selection takes the same place.
   await p.fill('#filter-search','');
   await p.evaluate(()=>{ editMode = true; render(); }); await p.waitForTimeout(300);
@@ -74,7 +92,14 @@ const results=[]; const check=(n,p,d)=>{results.push(p);console.log(`${p?'PASS':
   check('the navigation returns', await vis('#bottom-bar'));
   check('the keyboard offset is cleared', await p.evaluate(()=>!document.documentElement.style.getPropertyValue('--kb')));
   check('and the query is cleared', (await p.inputValue('#filter-search'))==='');
-  check('the button is off again', await p.evaluate(()=>!document.getElementById('search-btn').classList.contains('active')));
+  check('and the page scrolls again', await p.evaluate(()=>getComputedStyle(document.getElementById('app-root')).position!=='fixed'));
+
+  // From a shelf, search opens on All.
+  await p.evaluate(()=>setTab('Tops')); await p.waitForTimeout(200);
+  await p.click('#search-btn'); await p.waitForTimeout(300);
+  check('search jumps to All', await p.evaluate(()=>activeTab==='All'
+    && document.querySelector('#tabs .tab.active').textContent==='All'));
+  await p.click('#search-back'); await p.waitForTimeout(200);
 
   // Opening a piece from the results ends the search, and it stays shut.
   await p.click('#search-btn'); await p.waitForTimeout(200);

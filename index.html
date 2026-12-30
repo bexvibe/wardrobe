@@ -266,14 +266,32 @@
     position:fixed;bottom:0;left:0;right:0;
     z-index:105;
     transform:translateY(calc(-1 * var(--kb, 0px)));
+    /* A swipe that starts on the bar must not drag the screen. */
+    touch-action:none;
   }
   .search-overlay.sheet-footer.open{display:block;}
   /* The home indicator is behind the keyboard once it is up, so there is
      nothing left to clear. */
   .search-overlay.sheet-footer.keyboard-up{padding-bottom:12px;}
   body.searching .bottom-bar{display:none;}
-  /* The last results still have to be reachable above the pills. */
-  body.searching #inventory-view{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
+  /* While searching, the page itself cannot move: the wardrobe scrolls in a
+     box of its own. A phone with its keyboard up slides a scrolling page
+     about under the fixed bar, which made the bar jolt, and scrolls it to
+     "reveal" the field when the keyboard comes back. The keyboard only adds
+     room under the last results (--kb), so nothing above it shifts. */
+  html:has(body.searching), body.searching{overflow:hidden;overscroll-behavior:none;}
+  body.searching #app-root{
+    position:fixed;inset:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:calc(var(--kb, 0px) + 96px + env(safe-area-inset-bottom, 0px));
+    /* The room above the title moves inside, or the category row would stick
+       that far down the screen with the list showing over it. */
+    padding-top:0;
+  }
+  /* Even two results have to scroll, or a swipe on them moves the page. */
+  body.searching #inventory-view{min-height:100%;padding-top:var(--page-top);}
   /* A selection puts its own bar in the same place; the query is still
      narrowing the grid, and comes back with the bar when the selection ends. */
   body.selecting .search-overlay.sheet-footer{display:none;}
@@ -463,7 +481,7 @@
   }
   .name-list:empty{display:none;}
   /* The same row as a piece in an outfit's or a capsule's list: a 56px tile,
-     the name over the brand, and a chevron to open it. */
+     the name over the brand. No chevron here: the whole list is pieces. */
   .name-row{
     display:flex;align-items:center;gap:10px;
     padding:8px 4px;
@@ -485,9 +503,6 @@
   .name-row-text{flex:1;min-width:0;}
   .name-row-title{font-family:'Bricolage Grotesque',sans-serif;font-size:14px;}
   .name-row-sub{font-size:11px;color:var(--ink-soft);}
-  /* Choosing pieces replaces the chevron with the tick. */
-  .name-row.select-mode .piece-go{display:none;}
-
   /* Edit mode / bulk select */
   .tile.select-mode, .name-row.select-mode{position:relative;}
   .select-check{
@@ -1266,6 +1281,9 @@
     color:var(--ink);cursor:pointer;
   }
   .icon-btn:hover{background:var(--accent-soft);}
+  /* A phone leaves "hover" on whatever was last tapped, which drew a circle
+     round the search icon for as long as you were searching. */
+  @media (hover:none){ .icon-btn:not(.primary):not(.active):hover{background:transparent;} }
   .btn-icon{display:inline-flex;align-items:center;gap:6px;}
   .sheet-title-row .icon-btn{margin:-8px -12px -8px 0;}
   /* A button on its own in a corner, in a circle like the heart and the
@@ -9348,6 +9366,7 @@ async function boot(){
   wireLongPress(document.getElementById('gallery'));
   wireLongPress(document.getElementById('name-list'));
   wireTagLongPress(document.getElementById('filter-sheet'));
+  wireSearchFieldTap();
   wireSheetDrag();
   wireSheetScrollLock();
   // Kept up to date as you scroll as well as when you leave a page, so a
@@ -11651,18 +11670,61 @@ function clearSearch(){
 function syncKeyboard(){
   const vv = window.visualViewport;
   const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+  setKeyboardOffset(kb);
+  // Remembered for the next time the field is tapped: see focusSearchField.
+  if(kb > 80 && document.activeElement && document.activeElement.id === 'filter-search'){
+    lastKeyboard = kb;
+    try{ localStorage.setItem(KEYBOARD_KEY, String(kb)); }catch(e){ }
+  }
+}
+
+function setKeyboardOffset(kb){
   document.documentElement.style.setProperty('--kb', kb + 'px');
   const bar = document.getElementById('search-overlay');
   if(bar) bar.classList.toggle('keyboard-up', kb > 80);
 }
 
-function watchKeyboard(on){
+const KEYBOARD_KEY = 'wardrobe.keyboard.v1';
+let lastKeyboard = 0;
+try{ lastKeyboard = Number(localStorage.getItem(KEYBOARD_KEY)) || 0; }catch(e){ }
+let keyboardExpected = false;
+
+// A phone scrolls the screen to bring a field into view if the keyboard is
+// about to cover it. So the bar goes up to where the keyboard will leave it
+// *before* the field takes focus, and there is nothing to scroll to.
+function focusSearchField(){
+  const input = document.getElementById('filter-search');
+  keyboardExpected = lastKeyboard > 0;
+  if(keyboardExpected) setKeyboardOffset(lastKeyboard);
+  input.focus({ preventScroll: true });
+}
+
+// A finger's tap on the field, taken over from the browser so the focus above
+// is the one that happens. A drag is not a tap, and a tap in a field that
+// already has the keyboard is left alone to place the cursor.
+function wireSearchFieldTap(){
+  const input = document.getElementById('filter-search');
+  let from = null;
+  input.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    from = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  input.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if(!from || document.activeElement === input) return;
+    if(Math.hypot(t.clientX - from.x, t.clientY - from.y) > LONG_PRESS_SLOP) return;
+    e.preventDefault();
+    focusSearchField();
+  });
+}
+
+function watchKeyboard(on, quietly){
   const vv = window.visualViewport;
   if(!vv) return;
   const act = on ? 'addEventListener' : 'removeEventListener';
   vv[act]('resize', syncKeyboard);
   vv[act]('scroll', syncKeyboard);
-  if(on) syncKeyboard();
+  if(on){ if(!quietly) syncKeyboard(); }
   else {
     document.documentElement.style.removeProperty('--kb');
     const bar = document.getElementById('search-overlay');
@@ -11676,8 +11738,13 @@ function watchKeyboard(on){
 // times, because the keyboard takes a moment to slide up and phones report
 // its height late.
 function searchFocused(){
-  watchKeyboard(true);
-  [60, 180, 360, 700].forEach(ms => setTimeout(() => {
+  // Early readings are from before the keyboard has risen. When the bar is
+  // already waiting where it will end up, only the late one is wanted.
+  const readings = keyboardExpected ? [700] : [60, 180, 360, 700];
+  if(!keyboardExpected) watchKeyboard(true);
+  else watchKeyboard(true, true);
+  keyboardExpected = false;
+  readings.forEach(ms => setTimeout(() => {
     if(document.activeElement && document.activeElement.id === 'filter-search') syncKeyboard();
   }, ms));
 }
@@ -11686,24 +11753,25 @@ function openSearch(){
   const bar = document.getElementById('search-overlay');
   const wasOpen = bar.classList.contains('open');
   bar.classList.add('open');
-  document.body.classList.add('searching');
-  const btn = document.getElementById('search-btn');
-  if(btn) btn.classList.add('active');
-  if(!wasOpen) watchKeyboard(true);
+  // A search looks through everything, not just the shelf you were on.
+  activeTab = 'All';
+  render();
+  document.getElementById('tabs').scrollLeft = 0;
   // Start at the top so the first results are the ones in view as you type.
   window.scrollTo({ top: 0 });
-  const input = document.getElementById('filter-search');
-  // preventScroll: the browser's own scroll to bring the field into view only
-  // fights the bar, which is already where the field belongs.
-  input.focus({ preventScroll: true });
-  input.select();
+  document.body.classList.add('searching');
+  document.getElementById('app-root').scrollTop = 0;
+  if(!wasOpen) watchKeyboard(true);
+  focusSearchField();
+  document.getElementById('filter-search').select();
 }
 
 function closeSearch(){
+  const wasSearching = document.body.classList.contains('searching');
+  // Where you had scrolled to in the results, which the page takes back over.
+  const y = document.getElementById('app-root').scrollTop;
   document.getElementById('search-overlay').classList.remove('open');
   document.body.classList.remove('searching');
-  const btn = document.getElementById('search-btn');
-  if(btn) btn.classList.remove('active');
   watchKeyboard(false);
   // Leaving search ends it. Keeping the query meant a wardrobe quietly
   // filtered by something you could no longer see or edit — the x inside
@@ -11712,6 +11780,7 @@ function closeSearch(){
   input.blur();
   if(input.value){ input.value = ''; }
   render();
+  if(wasSearching) window.scrollTo({ top: y });
 }
 
 function setViewMode(mode){
@@ -12043,7 +12112,6 @@ function render(){
           <div class="name-row-title">${esc(i.name)}</div>
           <div class="name-row-sub">${esc(i.brand || '')}</div>
         </div>
-        <span class="piece-go" aria-hidden="true">›</span>
       </div>
     `;
     }).join('');
