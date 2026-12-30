@@ -1682,6 +1682,9 @@
     animation:hero-deal-out 190ms cubic-bezier(.4,0,.8,.45) forwards;
     transform-origin:50% 92%;pointer-events:none;
   }
+  /* A swiped card is already moving when it is let go, so it carries on at that
+     speed rather than stopping dead and pulling away again. */
+  .hero-leaving.flung{animation-timing-function:cubic-bezier(.3,.3,.5,1);}
   .dealing-in{animation:hero-deal-in 240ms cubic-bezier(.2,.9,.25,1) both;transform-origin:50% 100%;}
   @media (prefers-reduced-motion: reduce){ .hero-leaving,.dealing-in{animation:none;} }
   /* A name for each half of the page: the one outfit, then the rest. */
@@ -6542,6 +6545,7 @@ function heroDealStart(){
     if(!card || !card.offsetWidth) return;
     const ghost = card.cloneNode(true);
     ghost.classList.add('hero-leaving');
+    if(heroSwipe && card === heroSwipe.card) ghost.classList.add('flung');
     // The copy must not share the card's key, or a redraw that lands while it
     // is still flying (a quick second shuffle) takes the copy for the card
     // and throws the real one away.
